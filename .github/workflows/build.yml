@@ -1,13 +1,13 @@
-name: Build Nova Pro Super-App APK (Snaptube Golden FAB + Speed Modes + 1DM + VPN)
+name: Build Nova Pro Super-App APK (Permanent Golden FAB + Smart Feed Scraper + 1DM + VPN)
 on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'رقم الإصدار (مثال: v2.3.0)'
+        description: 'رقم الإصدار (مثال: v2.4.0)'
         required: false
-        default: 'v2.3.0'
+        default: 'v2.4.0'
         type: string
 
 permissions:
@@ -18,7 +18,7 @@ env:
 
 jobs:
   build-nova-pro:
-    name: Generate & Build Nova Pro v2.3.0 APK
+    name: Generate & Build Nova Pro v2.4.0 APK
     runs-on: ubuntu-latest
     steps:
       - name: 1. Checkout Repository
@@ -109,8 +109,8 @@ jobs:
                   applicationId "com.novabrowser.app"
                   minSdk 24
                   targetSdk 34
-                  versionCode 5
-                  versionName "2.3.0"
+                  versionCode 6
+                  versionName "2.4.0"
               }
               signingConfigs {
                   release {
@@ -270,7 +270,7 @@ jobs:
           </network-security-config>
           EOF
 
-      - name: 9. Generate Colors, Themes & Drawable Icons (Including Golden Snaptube FAB)
+      - name: 9. Generate Colors, Themes & Drawable Icons
         run: |
           cat << 'EOF' > app/src/main/res/values/colors.xml
           <?xml version="1.0" encoding="utf-8"?>
@@ -354,7 +354,6 @@ jobs:
           </adaptive-icon>
           EOF
 
-          # خلفية الزر الذهبي الدائري (Snaptube Style)
           cat << 'EOF' > app/src/main/res/drawable/bg_golden_fab.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
@@ -368,7 +367,6 @@ jobs:
           </shape>
           EOF
 
-          # أيقونة السهم الذهبي للتحميل
           cat << 'EOF' > app/src/main/res/drawable/ic_golden_download.xml
           <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -380,7 +378,6 @@ jobs:
           </vector>
           EOF
 
-          # شارة عداد الوسائط على الزر الذهبي
           cat << 'EOF' > app/src/main/res/drawable/bg_golden_badge.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
@@ -389,7 +386,6 @@ jobs:
           </shape>
           EOF
 
-          # شارات الشريط العلوي المدمجة بدون قص
           cat << 'EOF' > app/src/main/res/drawable/bg_pill_badge.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
@@ -542,7 +538,7 @@ jobs:
           </vector>
           EOF
 
-      - name: 10. Generate XML Layouts (Golden Floating Button + Smart Media Card + Fixed TopBar)
+      - name: 10. Generate XML Layouts (Always-Visible Golden Button + Smart Media Card)
         run: |
           cat << 'EOF' > app/src/main/res/layout/activity_main.xml
           <?xml version="1.0" encoding="utf-8"?>
@@ -557,13 +553,12 @@ jobs:
                   android:layout_height="match_parent"
                   android:layout_above="@id/unifiedBottomNav">
 
-                  <!-- ==================== 1. شاشة المتصفح الذكي والزر الذهبي العائم ==================== -->
+                  <!-- ==================== 1. شاشة المتصفح الذكي والزر الذهبي الثابت ==================== -->
                   <RelativeLayout
                       android:id="@+id/panelBrowser"
                       android:layout_width="match_parent"
                       android:layout_height="match_parent">
 
-                      <!-- شريط علوي مدمج ومتناسق بدون أي قص للأزرار -->
                       <LinearLayout
                           android:id="@+id/topBar"
                           android:layout_width="match_parent"
@@ -713,7 +708,7 @@ jobs:
                               android:layout_height="match_parent" />
                       </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-                      <!-- ==================== الزر الذهبي العائم القابل للسحب والاهتزاز (Snaptube Style) ==================== -->
+                      <!-- ==================== الزر الذهبي العائم الثابت دائماً في جميع المواقع ==================== -->
                       <FrameLayout
                           android:id="@+id/fabGoldenContainer"
                           android:layout_width="62dp"
@@ -723,9 +718,9 @@ jobs:
                           android:layout_marginEnd="14dp"
                           android:layout_marginBottom="18dp"
                           android:clickable="true"
-                          android:elevation="10dp"
+                          android:elevation="12dp"
                           android:focusable="true"
-                          android:visibility="gone">
+                          android:visibility="visible">
 
                           <View
                               android:layout_width="56dp"
@@ -742,12 +737,12 @@ jobs:
 
                           <TextView
                               android:id="@+id/tvGoldenBadge"
-                              android:layout_width="21dp"
-                              android:layout_height="21dp"
+                              android:layout_width="22dp"
+                              android:layout_height="22dp"
                               android:layout_gravity="top|end"
                               android:background="@drawable/bg_golden_badge"
                               android:gravity="center"
-                              android:text="1"
+                              android:text="0"
                               android:textColor="#FFFFFF"
                               android:textSize="10sp"
                               android:textStyle="bold" />
@@ -1154,7 +1149,7 @@ jobs:
                           android:layout_height="wrap_content"
                           android:gravity="center"
                           android:padding="32dp"
-                          android:text="لا توجد تحميلات نشطة.\nاضغط على الزر الذهبي العائم في المتصفح لاقتناص الفيديوهات بالصيغ المختلفة."
+                          android:text="لا توجد تحميلات نشطة.\nاضغط على الزر الذهبي العائم في المتصفح لاختيار التحميل الذكي أو المباشر."
                           android:textColor="@color/text_secondary"
                           android:textSize="13sp"
                           android:visibility="gone" />
@@ -1252,7 +1247,7 @@ jobs:
           </RelativeLayout>
           EOF
 
-          # بطاقة عنصر الوسائط في التحميل الذكي (صورة معاينة + اسم خاص + نوع + اختيار الصيغة)
+          # بطاقة عنصر الوسائط في التحميل الذكي (صورة مصغرة + الاسم الدقيق + الحجم والنوع)
           cat << 'EOF' > app/src/main/res/layout/item_smart_media.xml
           <?xml version="1.0" encoding="utf-8"?>
           <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
@@ -1271,10 +1266,9 @@ jobs:
                   android:orientation="horizontal"
                   android:padding="10dp">
 
-                  <!-- صورة مصغرة للمعاينة -->
                   <FrameLayout
-                      android:layout_width="96dp"
-                      android:layout_height="68dp"
+                      android:layout_width="102dp"
+                      android:layout_height="72dp"
                       android:background="@color/bg_primary">
 
                       <ImageView
@@ -1298,7 +1292,6 @@ jobs:
                           android:textStyle="bold" />
                   </FrameLayout>
 
-                  <!-- الاسم الخاص والتفاصيل -->
                   <LinearLayout
                       android:layout_width="0dp"
                       android:layout_height="wrap_content"
@@ -1312,7 +1305,7 @@ jobs:
                           android:layout_height="wrap_content"
                           android:ellipsize="end"
                           android:maxLines="2"
-                          android:text="عنوان الفيديو المكتشف"
+                          android:text="اسم الفيديو"
                           android:textColor="@color/text_primary"
                           android:textSize="13sp"
                           android:textStyle="bold" />
@@ -1323,12 +1316,11 @@ jobs:
                           android:layout_height="wrap_content"
                           android:layout_marginTop="4dp"
                           android:singleLine="true"
-                          android:text="MP4 • صيغ متعددة متاحة"
-                          android:textColor="@color/text_secondary"
+                          android:text="الحجم: جاري الحساب..."
+                          android:textColor="@color/accent_teal"
                           android:textSize="11sp" />
                   </LinearLayout>
 
-                  <!-- زر اختيار الصيغة -->
                   <TextView
                       android:id="@+id/btnChooseFormat"
                       android:layout_width="wrap_content"
@@ -1557,20 +1549,25 @@ jobs:
 
           public class MediaItem {
               public String url;
+              public String streamDownloadUrl; // رابط البث المباشر الفعلي إن وجد
               public String title;
               public String thumbnailUrl;
-              public String mediaType;   // مثال: فيديو MP4، صوت MP3، ملف APK
-              public String extension;   // mp4, mp3, m3u8, apk, zip, pdf
-              public String resolution;  // مثال: 1080p أو 720p
+              public String mediaType;         // 🎬 فيديو، 🎵 صوت، 📦 ملف، 🖼️ صورة
+              public String extension;
+              public String sizeLabel;         // الحجم أو المدة والحجم التقديري
+              public String category;          // "video", "file", "image"
               public boolean isVideo;
 
-              public MediaItem(String url, String title, String thumbnailUrl, String mediaType, String extension, String resolution, boolean isVideo) {
+              public MediaItem(String url, String title, String thumbnailUrl, String mediaType,
+                               String extension, String sizeLabel, String category, boolean isVideo) {
                   this.url = url;
+                  this.streamDownloadUrl = url;
                   this.title = title;
                   this.thumbnailUrl = thumbnailUrl;
                   this.mediaType = mediaType;
                   this.extension = extension;
-                  this.resolution = resolution;
+                  this.sizeLabel = sizeLabel;
+                  this.category = category;
                   this.isVideo = isVideo;
               }
           }
@@ -1838,17 +1835,27 @@ jobs:
                           lower.endsWith(".iso");
               }
 
-              // تنظيف روابط البث المقطّعة لمنع تكرار نفس الفيديو عشرات المرات
               public static String normalizeStreamKey(String url) {
                   if (url == null) return "";
-                  if (url.contains("videoplayback")) {
-                      try {
+                  try {
+                      if (url.contains("youtube.com/watch") || url.contains("youtu.be/")) {
                           Uri u = Uri.parse(url);
-                          String itag = u.getQueryParameter("itag");
+                          String vid = u.getQueryParameter("v");
+                          if (vid != null && !vid.isEmpty()) return "yt_page_" + vid;
+                      }
+                      if (url.contains("/shorts/")) {
+                          int idx = url.indexOf("/shorts/") + 8;
+                          String sub = url.substring(idx);
+                          int end = sub.indexOf('?');
+                          String sid = end > 0 ? sub.substring(0, end) : sub;
+                          return "yt_page_" + sid;
+                      }
+                      if (url.contains("videoplayback")) {
+                          Uri u = Uri.parse(url);
                           String id = u.getQueryParameter("id");
-                          return "yt_stream_" + id + "_" + itag;
-                      } catch (Exception ignored) {}
-                  }
+                          return "yt_stream_" + id;
+                      }
+                  } catch (Exception ignored) {}
                   int qIdx = url.indexOf('?');
                   return qIdx > 0 ? url.substring(0, qIdx) : url;
               }
@@ -2699,7 +2706,7 @@ jobs:
           }
           EOF
 
-      - name: 13. Generate RecyclerView Adapters (Including SmartMediaAdapter with Thumbnails)
+      - name: 13. Generate RecyclerView Adapters (SmartMediaAdapter with Fast Size & Thumbnail Resolver)
         run: |
           cat << 'EOF' > app/src/main/java/com/novabrowser/app/adapter/SmartMediaAdapter.java
           package com.novabrowser.app.adapter;
@@ -2722,6 +2729,7 @@ jobs:
           import java.net.HttpURLConnection;
           import java.net.URL;
           import java.util.List;
+          import java.util.concurrent.ConcurrentHashMap;
           import java.util.concurrent.ExecutorService;
           import java.util.concurrent.Executors;
 
@@ -2732,8 +2740,9 @@ jobs:
 
               private final List<MediaItem> items;
               private final OnMediaSelectListener listener;
-              private static final LruCache<String, Bitmap> THUMB_CACHE = new LruCache<>(30);
-              private static final ExecutorService IMAGE_POOL = Executors.newFixedThreadPool(3);
+              private static final LruCache<String, Bitmap> THUMB_CACHE = new LruCache<>(40);
+              private static final ConcurrentHashMap<String, String> SIZE_CACHE = new ConcurrentHashMap<>();
+              private static final ExecutorService IO_POOL = Executors.newFixedThreadPool(4);
               private static final Handler UI_HANDLER = new Handler(Looper.getMainLooper());
 
               public SmartMediaAdapter(List<MediaItem> items, OnMediaSelectListener listener) {
@@ -2750,24 +2759,64 @@ jobs:
 
               @Override
               public void onBindViewHolder(@NonNull ViewHolder h, int position) {
-                  MediaItem item = items.get(position);
+                  final MediaItem item = items.get(position);
                   h.tvSmartTitle.setText(item.title);
                   h.tvMediaTypeTag.setText(item.mediaType);
-                  h.tvSmartMeta.setText(item.extension.toUpperCase() + " • " + item.resolution);
 
+                  String cachedSize = SIZE_CACHE.get(item.url);
+                  if (cachedSize != null) {
+                      item.sizeLabel = cachedSize;
+                  }
+                  h.tvSmartMeta.setText(item.sizeLabel);
+                  h.tvSmartMeta.setTag(item.url);
+
+                  // جلب الحجم الفعلي بسرعة عبر HEAD للروابط المباشرة
+                  if (cachedSize == null && item.sizeLabel.contains("جاري")) {
+                      final String targetUrl = item.url;
+                      IO_POOL.execute(() -> {
+                          try {
+                              HttpURLConnection conn = (HttpURLConnection) new URL(targetUrl).openConnection();
+                              conn.setRequestMethod("HEAD");
+                              conn.setConnectTimeout(3500);
+                              conn.setReadTimeout(3500);
+                              long len = conn.getContentLengthLong();
+                              conn.disconnect();
+                              String resolved = (len > 0)
+                                      ? ("الحجم: " + DownloadAdapter.formatSize(len) + " • " + item.extension.toUpperCase())
+                                      : (item.extension.toUpperCase() + " • جاهز للتنزيل");
+                              SIZE_CACHE.put(targetUrl, resolved);
+                              item.sizeLabel = resolved;
+                              UI_HANDLER.post(() -> {
+                                  if (targetUrl.equals(h.tvSmartMeta.getTag())) {
+                                      h.tvSmartMeta.setText(resolved);
+                                  }
+                              });
+                          } catch (Exception e) {
+                              String fallback = item.extension.toUpperCase() + " • جاهز للتنزيل";
+                              SIZE_CACHE.put(targetUrl, fallback);
+                              UI_HANDLER.post(() -> {
+                                  if (targetUrl.equals(h.tvSmartMeta.getTag())) {
+                                      h.tvSmartMeta.setText(fallback);
+                                  }
+                              });
+                          }
+                      });
+                  }
+
+                  // تحميل الصورة المصغرة بسرعة
                   h.ivMediaThumb.setImageResource(R.drawable.ic_golden_download);
                   if (item.thumbnailUrl != null && !item.thumbnailUrl.isEmpty()) {
-                      Bitmap cached = THUMB_CACHE.get(item.thumbnailUrl);
-                      if (cached != null) {
-                          h.ivMediaThumb.setImageBitmap(cached);
+                      Bitmap cachedBmp = THUMB_CACHE.get(item.thumbnailUrl);
+                      if (cachedBmp != null) {
+                          h.ivMediaThumb.setImageBitmap(cachedBmp);
                       } else {
                           final String thumbUrl = item.thumbnailUrl;
                           h.ivMediaThumb.setTag(thumbUrl);
-                          IMAGE_POOL.execute(() -> {
+                          IO_POOL.execute(() -> {
                               try {
                                   HttpURLConnection conn = (HttpURLConnection) new URL(thumbUrl).openConnection();
-                                  conn.setConnectTimeout(6000);
-                                  conn.setReadTimeout(6000);
+                                  conn.setConnectTimeout(5000);
+                                  conn.setReadTimeout(5000);
                                   InputStream is = conn.getInputStream();
                                   Bitmap bmp = BitmapFactory.decodeStream(is);
                                   is.close();
@@ -2983,7 +3032,7 @@ jobs:
           }
           EOF
 
-      - name: 14. Generate MainActivity with Golden Snaptube Floating Button, Smart Scan & Format Picker
+      - name: 14. Generate MainActivity (Always-Visible Golden Button + Smart Feed Scraper vs Direct Watched Media)
         run: |
           cat << 'EOF' > app/src/main/java/com/novabrowser/app/ui/MainActivity.java
           package com.novabrowser.app.ui;
@@ -3079,7 +3128,7 @@ jobs:
               private LinearLayout panelDownloads;
               private TextView tvNavBrowser, tvNavVpn, tvNavDownloads;
 
-              // عناصر المتصفح والزر الذهبي العائم
+              // عناصر المتصفح والزر الذهبي العائم الثابت
               private FrameLayout webViewContainer;
               private EditText etUrl, etFindQuery;
               private ProgressBar progressBar;
@@ -3095,10 +3144,14 @@ jobs:
               private boolean isDesktopMode = false;
               private boolean isAdBlockEnabled = true;
 
-              // مخزن الوسائط الذكي (مرتبط بالمفتاح الموحد لمنع التكرار)
-              private final Map<String, MediaItem> detectedMediaMap = new LinkedHashMap<>();
-              private String currentPageTitle = "";
-              private String currentPageThumb = "";
+              // 1. مخزن التحميل الذكي (يلتقط جميع فيديوهات وملفات وصور الصفحة حتى غير المشغّلة)
+              private final Map<String, MediaItem> smartPageCatalog = new LinkedHashMap<>();
+
+              // 2. بيانات التحميل المباشر (يلتقط الفيديو أو الملف الذي يشاهده المستخدم حالياً فقط)
+              private volatile String activeWatchedVideoUrl = "";
+              private volatile String activeWatchedAudioUrl = "";
+              private volatile String currentPageTitle = "";
+              private volatile String currentPageThumb = "";
 
               // عناصر Shield VPN
               private Button btnVpnPower;
@@ -3176,12 +3229,16 @@ jobs:
                   if (tabIdx == 2) refreshDownloadsList();
               }
 
-              // ==================== إعداد الزر الذهبي العائم القابل للسحب والاهتزاز ====================
+              // ==================== الزر الذهبي العائم الثابت في جميع المواقع ====================
               @SuppressLint("ClickableViewAccessibility")
               private void initGoldenFloatingButton() {
                   fabGoldenContainer = findViewById(R.id.fabGoldenContainer);
                   ivGoldenArrow = findViewById(R.id.ivGoldenArrow);
                   tvGoldenBadge = findViewById(R.id.tvGoldenBadge);
+
+                  // ثابت وظاهر دائماً في كل المواقع بما فيها الصفحة الرئيسية
+                  fabGoldenContainer.setVisibility(View.VISIBLE);
+                  tvGoldenBadge.setText("0");
 
                   fabGoldenContainer.setOnTouchListener(new View.OnTouchListener() {
                       private float dX, dY;
@@ -3221,19 +3278,17 @@ jobs:
                   });
               }
 
-              // حركة اهتزاز ونبض السهم الذهبي عند اكتشاف ملف أو فيديو
+              // إشعار الاهتزاز للسهم الذهبي عند رصد أي فيديو أو ملف أو صورة في الصفحة
               private void triggerGoldenButtonShake() {
-                  if (fabGoldenContainer.getVisibility() != View.VISIBLE) {
-                      fabGoldenContainer.setVisibility(View.VISIBLE);
-                  }
-                  tvGoldenBadge.setText(String.valueOf(detectedMediaMap.size()));
+                  fabGoldenContainer.setVisibility(View.VISIBLE);
+                  tvGoldenBadge.setText(String.valueOf(smartPageCatalog.size()));
 
                   ObjectAnimator shake = ObjectAnimator.ofFloat(ivGoldenArrow, "rotation",
-                          0f, -18f, 18f, -15f, 15f, -10f, 10f, -5f, 5f, 0f);
+                          0f, -20f, 20f, -16f, 16f, -12f, 12f, -6f, 6f, 0f);
                   shake.setDuration(750);
 
-                  ObjectAnimator scaleX = ObjectAnimator.ofFloat(fabGoldenContainer, "scaleX", 1f, 1.2f, 0.95f, 1.08f, 1f);
-                  ObjectAnimator scaleY = ObjectAnimator.ofFloat(fabGoldenContainer, "scaleY", 1f, 1.2f, 0.95f, 1.08f, 1f);
+                  ObjectAnimator scaleX = ObjectAnimator.ofFloat(fabGoldenContainer, "scaleX", 1f, 1.22f, 0.94f, 1.1f, 1f);
+                  ObjectAnimator scaleY = ObjectAnimator.ofFloat(fabGoldenContainer, "scaleY", 1f, 1.22f, 0.94f, 1.1f, 1f);
                   scaleX.setDuration(750);
                   scaleY.setDuration(750);
 
@@ -3243,92 +3298,162 @@ jobs:
                   set.start();
               }
 
-              // عند الضغط على الزر الذهبي -> يعطي الخيارين: (1) التحميل الذكي  (2) التحميل المباشر
+              // عند النقر على الزر الذهبي -> يعرض الخيارين بوضوح: (1) التحميل الذكي  (2) التحميل المباشر
               private void onGoldenFloatingButtonClicked() {
-                  // تحديث المسح الذكي للصفحة قبل عرض الخيارات
                   WebView wv = getCurrentWebView();
                   if (wv != null) {
-                      injectSmartMediaScannerJs(wv);
+                      injectSmartPageScannerJs(wv);
                   }
 
-                  String[] choices = {
-                          "✨ التحميل الذكي (استعراض الفيديوهات بالصور والأسماء واختيار الصيغة)",
-                          "⬇️ التحميل المباشر (تحميل الملف أو الفيديو الذي أشاهده الآن بالصيغ)"
+                  String[] options = {
+                          "✨ التحميل الذكي (التقاط جميع فيديوهات وملفات وصور الصفحة حتى غير المشغّلة — " + smartPageCatalog.size() + " عنصر)",
+                          "⬇️ التحميل المباشر (تحميل الفيديو أو الملف الذي أشاهده وأتابعه الآن فقط)"
                   };
 
                   new AlertDialog.Builder(this)
-                          .setTitle("⚡ خيارات التحميل الذهبية (" + detectedMediaMap.size() + " عنصر مكتشف)")
-                          .setItems(choices, (dialog, which) -> {
+                          .setTitle("⚡ اختر نوع التحميل")
+                          .setItems(options, (dialog, which) -> {
                               if (which == 0) {
                                   openSmartDownloadGallery();
                               } else {
-                                  openDirectCurrentMediaDownload();
+                                  openDirectWatchedMediaDownload();
                               }
-                          })
-                          .setNeutralButton("مسح القائمة", (d, w) -> {
-                              detectedMediaMap.clear();
-                              fabGoldenContainer.setVisibility(View.GONE);
                           })
                           .setNegativeButton("إغلاق", null)
                           .show();
               }
 
-              // الخيار الأول: التحميل الذكي (يعرض قائمة بالصور المصغرة والأسماء والأنواع)
+              // ==================== 1. التحميل الذكي: يلتقط كل الفيديوهات والملفات في الصفحة ====================
               private void openSmartDownloadGallery() {
-                  if (detectedMediaMap.isEmpty()) {
-                      Toast.makeText(this, "جاري فحص الصفحة... شغل الفيديو لثانية واحدة لالتقاطه", Toast.LENGTH_SHORT).show();
+                  if (smartPageCatalog.isEmpty()) {
+                      Toast.makeText(this, "جاري فحص الصفحة والتقاط العناصر... انتظر لحظة وأعد الضغط", Toast.LENGTH_SHORT).show();
+                      WebView wv = getCurrentWebView();
+                      if (wv != null) injectSmartPageScannerJs(wv);
                       return;
                   }
 
-                  List<MediaItem> mediaList = new ArrayList<>(detectedMediaMap.values());
+                  final List<MediaItem> allItems = new ArrayList<>(smartPageCatalog.values());
+                  final List<MediaItem> filteredItems = new ArrayList<>(allItems);
+
+                  LinearLayout root = new LinearLayout(this);
+                  root.setOrientation(LinearLayout.VERTICAL);
+                  root.setPadding(20, 16, 20, 12);
+
+                  // شريط أزرار التصفية السريعة (الكل / فيديو / ملفات / صور)
+                  LinearLayout filterRow = new LinearLayout(this);
+                  filterRow.setOrientation(LinearLayout.HORIZONTAL);
+                  filterRow.setPadding(0, 0, 0, 12);
+
+                  Button btnAll = createFilterChip("الكل (" + allItems.size() + ")");
+                  Button btnVid = createFilterChip("🎬 فيديو");
+                  Button btnFiles = createFilterChip("📦 ملفات");
+                  Button btnImgs = createFilterChip("🖼️ صور");
+
+                  filterRow.addView(btnAll);
+                  filterRow.addView(btnVid);
+                  filterRow.addView(btnFiles);
+                  filterRow.addView(btnImgs);
+                  root.addView(filterRow);
+
                   RecyclerView rv = new RecyclerView(this);
                   rv.setLayoutManager(new LinearLayoutManager(this));
-                  rv.setPadding(24, 20, 24, 20);
+                  root.addView(rv);
 
                   AlertDialog galleryDialog = new AlertDialog.Builder(this)
-                          .setTitle("✨ التحميل الذكي — اختر المادة لتحديد الصيغة")
-                          .setView(rv)
+                          .setTitle("✨ التحميل الذكي — جميع عناصر الصفحة")
+                          .setView(root)
                           .setNegativeButton("إغلاق", null)
                           .create();
 
-                  SmartMediaAdapter adapter = new SmartMediaAdapter(mediaList, item -> {
+                  final SmartMediaAdapter adapter = new SmartMediaAdapter(filteredItems, item -> {
                       galleryDialog.dismiss();
                       showFormatAndQualityPicker(item);
                   });
                   rv.setAdapter(adapter);
+
+                  btnAll.setOnClickListener(v -> {
+                      filteredItems.clear();
+                      filteredItems.addAll(allItems);
+                      adapter.notifyDataSetChanged();
+                  });
+                  btnVid.setOnClickListener(v -> {
+                      filteredItems.clear();
+                      for (MediaItem m : allItems) if ("video".equals(m.category)) filteredItems.add(m);
+                      adapter.notifyDataSetChanged();
+                  });
+                  btnFiles.setOnClickListener(v -> {
+                      filteredItems.clear();
+                      for (MediaItem m : allItems) if ("file".equals(m.category)) filteredItems.add(m);
+                      adapter.notifyDataSetChanged();
+                  });
+                  btnImgs.setOnClickListener(v -> {
+                      filteredItems.clear();
+                      for (MediaItem m : allItems) if ("image".equals(m.category)) filteredItems.add(m);
+                      adapter.notifyDataSetChanged();
+                  });
+
                   galleryDialog.show();
               }
 
-              // الخيار الثاني: التحميل المباشر للملف الذي يشاهده المستخدم حالياً
-              private void openDirectCurrentMediaDownload() {
-                  if (detectedMediaMap.isEmpty()) {
-                      WebView wv = getCurrentWebView();
-                      String url = (wv != null && wv.getUrl() != null) ? wv.getUrl() : "";
-                      String title = (wv != null && wv.getTitle() != null) ? wv.getTitle() : "فيديو_مباشر";
-                      MediaItem fallback = new MediaItem(url, title, currentPageThumb, "🎬 فيديو الصفحة", "mp4", "HD", true);
-                      showFormatAndQualityPicker(fallback);
-                      return;
-                  }
-                  // اختيار آخر/أهم فيديو نشط في القائمة
-                  List<MediaItem> list = new ArrayList<>(detectedMediaMap.values());
-                  MediaItem latest = list.get(list.size() - 1);
-                  for (int i = list.size() - 1; i >= 0; i--) {
-                      if (list.get(i).isVideo) {
-                          latest = list.get(i);
-                          break;
-                      }
-                  }
-                  showFormatAndQualityPicker(latest);
+              private Button createFilterChip(String label) {
+                  Button b = new Button(this);
+                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, 86, 1f);
+                  lp.setMargins(4, 0, 4, 0);
+                  b.setLayoutParams(lp);
+                  b.setText(label);
+                  b.setTextSize(10f);
+                  b.setTextColor(Color.parseColor("#F8FAFC"));
+                  b.setBackgroundColor(Color.parseColor("#1E293B"));
+                  return b;
               }
 
-              // نافذة اختيار الصيغ والجودات (مثل سناب تيوب تماماً)
+              // ==================== 2. التحميل المباشر: يلتقط الفيديو الذي أشاهده حالياً فقط ====================
+              private void openDirectWatchedMediaDownload() {
+                  WebView wv = getCurrentWebView();
+                  String pageUrl = (wv != null && wv.getUrl() != null) ? wv.getUrl() : "";
+                  String title = !currentPageTitle.isEmpty() ? currentPageTitle
+                          : ((wv != null && wv.getTitle() != null) ? wv.getTitle() : "فيديو_مباشر");
+
+                  // الأولوية للتدفق الفعلي للفيديو الذي يشاهده المستخدم الآن
+                  String targetStream = !activeWatchedVideoUrl.isEmpty() ? activeWatchedVideoUrl : "";
+
+                  if (targetStream.isEmpty()) {
+                      // التحقق مما إذا كان المستخدم داخل صفحة مشاهدة فيديو أم لا يزال في القائمة الرئيسية
+                      boolean isWatchPage = pageUrl.contains("/watch") || pageUrl.contains("/shorts/")
+                              || pageUrl.contains("/video") || pageUrl.contains(".mp4") || pageUrl.contains(".m3u8");
+                      if (!isWatchPage) {
+                          new AlertDialog.Builder(this)
+                                  .setTitle("⬇️ التحميل المباشر")
+                                  .setMessage("أنت الآن في صفحة التصفح الرئيسية ولم تقم بتشغيل فيديو محدد بعد.\n\n• لالتقاط كل الفيديوهات الظاهرة في الصفحة استخدم «التحميل الذكي».\n• أو افتح الفيديو الذي تريد مشاهدته ثم اضغط «التحميل المباشر».")
+                                  .setPositiveButton("فتح التحميل الذكي الآن", (d, w) -> openSmartDownloadGallery())
+                                  .setNegativeButton("حسناً", null)
+                                  .show();
+                          return;
+                      }
+                      targetStream = pageUrl;
+                  }
+
+                  MediaItem watchedItem = new MediaItem(
+                          targetStream,
+                          title,
+                          currentPageThumb,
+                          "🎬 الفيديو المشاهَد حالياً",
+                          "mp4",
+                          "متعدد الجودات (1080p / 720p / MP3)",
+                          "video",
+                          true
+                  );
+                  showFormatAndQualityPicker(watchedItem);
+              }
+
+              // ==================== نافذة اختيار الصيغ والجودات (Snaptube Format Picker) ====================
               private void showFormatAndQualityPicker(final MediaItem item) {
                   LinearLayout container = new LinearLayout(this);
                   container.setOrientation(LinearLayout.VERTICAL);
                   container.setPadding(42, 24, 42, 16);
 
                   TextView tvLabel = new TextView(this);
-                  tvLabel.setText("اسم الملف المخصص (يمكنك تعديله):");
+                  tvLabel.setText("اسم الملف (كما ورد في الفيديو — قابل للتعديل):");
                   tvLabel.setTextColor(Color.parseColor("#94A3B8"));
                   tvLabel.setTextSize(12f);
                   container.addView(tvLabel);
@@ -3350,7 +3475,7 @@ jobs:
                               "🎬 فيديو 360p (MP4) — حجم اقتصادي صغير",
                               "🎵 صوت فقط MP3 (128kbps) — استخراج الصوت",
                               "🎵 صوت نقي M4A (256kbps) — جودة عالية",
-                              "🚀 فتح الرابط في تطبيق 1DM+ الخارجي"
+                              "🚀 إرسال الرابط إلى تطبيق 1DM+ الخارجي"
                       };
                       formatExtensions = new String[]{".mp4", ".mp4", ".mp4", ".mp4", ".mp3", ".m4a", ""};
                       qualityTags = new String[]{"_1080p", "_720p", "_480p", "_360p", "_audio", "_hq", ""};
@@ -3364,29 +3489,36 @@ jobs:
                   }
 
                   new AlertDialog.Builder(this)
-                          .setTitle("اختر الصيغة والجودة التي تحب تنزيلها:")
+                          .setTitle("اختر الصيغة التي تحب تنزيلها:")
                           .setView(container)
                           .setItems(formatLabels, (dialog, which) -> {
                               String baseName = etCustomTitle.getText().toString().trim();
                               if (baseName.isEmpty()) baseName = "Nova_Media";
-                              // إزالة الامتداد القديم إن وجد
                               int dot = baseName.lastIndexOf('.');
                               if (dot > 0 && baseName.length() - dot <= 5) {
                                   baseName = baseName.substring(0, dot);
                               }
 
+                              String downloadUrl = (item.streamDownloadUrl != null && !item.streamDownloadUrl.isEmpty())
+                                      ? item.streamDownloadUrl : item.url;
+
+                              // إذا اختار المستخدم صوت فقط وكان هناك تدفق صوتي ملتقط نستخدمه مباشرة
+                              if (item.isVideo && (which == 4 || which == 5) && !activeWatchedAudioUrl.isEmpty()) {
+                                  downloadUrl = activeWatchedAudioUrl;
+                              }
+
                               if (which == formatLabels.length - 1) {
-                                  forwardToExternal1DM(item.url);
+                                  forwardToExternal1DM(downloadUrl);
                                   return;
                               }
 
                               String finalFileName = baseName + qualityTags[which] + formatExtensions[which];
                               WebView wv = getCurrentWebView();
                               String referer = (wv != null) ? wv.getUrl() : "";
-                              String cookies = CookieManager.getInstance().getCookie(item.url);
+                              String cookies = CookieManager.getInstance().getCookie(downloadUrl);
                               int threads = ProxyHelper.getDefaultThreads(this);
 
-                              enqueueDownloadService(item.url, finalFileName, cookies, referer, threads);
+                              enqueueDownloadService(downloadUrl, finalFileName, cookies, referer, threads);
                               Toast.makeText(this, "⬇️ بدأ التنزيل: " + finalFileName, Toast.LENGTH_LONG).show();
                               switchHubTab(2);
                           })
@@ -3394,21 +3526,24 @@ jobs:
                           .show();
               }
 
-              // ==================== جسر التحليل الذكي للصفحة ومراقبة البث المباشر ====================
+              // ==================== جسر استخراج محتويات الصفحة وحالة الفيديو ====================
               public class NovaStreamBridge {
                   @JavascriptInterface
-                  public void onVideoPlaybackState(final boolean isPlaying) {
+                  public void onVideoPlaybackState(final boolean isPlaying, final String activeSrc) {
                       ProxyHelper.setLiveStreamActive(isPlaying);
+                      if (activeSrc != null && activeSrc.startsWith("http")) {
+                          activeWatchedVideoUrl = activeSrc;
+                      }
                       runOnUiThread(() -> updateSpeedModeUI());
                   }
 
                   @JavascriptInterface
-                  public void onSmartMediaScanned(final String jsonPayload) {
-                      runOnUiThread(() -> parseScannedMediaJson(jsonPayload));
+                  public void onPageCatalogScanned(final String jsonPayload) {
+                      runOnUiThread(() -> parseScannedCatalogJson(jsonPayload));
                   }
               }
 
-              private void parseScannedMediaJson(String jsonPayload) {
+              private void parseScannedCatalogJson(String jsonPayload) {
                   try {
                       JSONObject root = new JSONObject(jsonPayload);
                       String pageTitle = root.optString("pageTitle", "");
@@ -3416,84 +3551,170 @@ jobs:
                       if (!pageTitle.isEmpty()) currentPageTitle = pageTitle;
                       if (!pageThumb.isEmpty()) currentPageThumb = pageThumb;
 
+                      String watchedSrc = root.optString("watchedSrc", "");
+                      if (!watchedSrc.isEmpty() && watchedSrc.startsWith("http")) {
+                          activeWatchedVideoUrl = watchedSrc;
+                      }
+
                       JSONArray arr = root.optJSONArray("items");
                       if (arr == null) return;
-                      boolean addedNew = false;
+                      boolean hasNewItems = false;
 
                       for (int i = 0; i < arr.length(); i++) {
                           JSONObject obj = arr.getJSONObject(i);
                           String url = obj.optString("url", "");
                           if (url.isEmpty() || !url.startsWith("http")) continue;
 
-                          String title = obj.optString("title", "");
-                          if (title.isEmpty()) title = !currentPageTitle.isEmpty() ? currentPageTitle : URLUtil.guessFileName(url, null, null);
+                          String title = obj.optString("title", "").trim();
+                          if (title.isEmpty()) title = URLUtil.guessFileName(url, null, null);
                           String thumb = obj.optString("thumb", "");
-                          if (thumb.isEmpty()) thumb = currentPageThumb;
-                          String type = obj.optString("type", "🎬 فيديو MP4");
+                          String type = obj.optString("type", "🎬 فيديو");
                           String ext = obj.optString("ext", "mp4");
-                          String res = obj.optString("res", "HD");
+                          String sizeLabel = obj.optString("sizeLabel", "جاري الحساب...");
+                          String category = obj.optString("category", "video");
                           boolean isVid = obj.optBoolean("isVideo", true);
 
                           String key = AdBlocker.normalizeStreamKey(url);
-                          if (!detectedMediaMap.containsKey(key)) {
-                              detectedMediaMap.put(key, new MediaItem(url, title, thumb, type, ext, res, isVid));
-                              addedNew = true;
-                          } else if (!thumb.isEmpty()) {
-                              MediaItem existing = detectedMediaMap.get(key);
-                              if (existing != null && (existing.thumbnailUrl == null || existing.thumbnailUrl.isEmpty())) {
-                                  existing.thumbnailUrl = thumb;
+                          if (!smartPageCatalog.containsKey(key)) {
+                              MediaItem mi = new MediaItem(url, title, thumb, type, ext, sizeLabel, category, isVid);
+                              smartPageCatalog.put(key, mi);
+                              hasNewItems = true;
+                          } else {
+                              MediaItem existing = smartPageCatalog.get(key);
+                              if (existing != null) {
+                                  if ((existing.thumbnailUrl == null || existing.thumbnailUrl.isEmpty()) && !thumb.isEmpty()) {
+                                      existing.thumbnailUrl = thumb;
+                                  }
+                                  if (title.length() > existing.title.length()) {
+                                      existing.title = title;
+                                  }
                               }
                           }
                       }
 
-                      if (addedNew || !detectedMediaMap.isEmpty()) {
+                      tvGoldenBadge.setText(String.valueOf(smartPageCatalog.size()));
+                      if (hasNewItems) {
                           triggerGoldenButtonShake();
                       }
                   } catch (Exception ignored) {}
               }
 
-              // حقن كود ذكي لاستخراج الفيديوهات والصور المصغرة وأسمائها من الصفحة
-              private void injectSmartMediaScannerJs(WebView wv) {
+              // محرك المسح الذكي الشامل للصفحة: يلتقط كل الفيديوهات في يوتيوب (حتى غير المشغّلة) + الملفات + الصور
+              private void injectSmartPageScannerJs(WebView wv) {
                   String js = "javascript:(function(){" +
                           "try{" +
                           "var pTitle=document.title||'';" +
                           "var ogImg=document.querySelector('meta[property=\"og:image\"]');" +
                           "var pThumb=ogImg?ogImg.content:'';" +
-                          "var ytMatch=location.href.match(/[?&]v=([^&]+)/);" +
-                          "if(ytMatch && ytMatch[1]){pThumb='https://i.ytimg.com/vi/'+ytMatch[1]+'/hqdefault.jpg';}" +
                           "var list=[];" +
+                          "var seen={};" +
+                          "function estSizeFromDur(durStr){" +
+                          "  if(!durStr) return 'متعدد الصيغ (360p - 1080p)';" +
+                          "  var p=durStr.split(':').map(Number);" +
+                          "  var mins=0;" +
+                          "  if(p.length===3) mins=p[0]*60+p[1]+p[2]/60;" +
+                          "  else if(p.length===2) mins=p[0]+p[1]/60;" +
+                          "  if(mins>0){" +
+                          "    var mb=Math.max(2, Math.round(mins*3.4));" +
+                          "    return 'المدة: '+durStr+' • ~'+mb+' MB (720p)';" +
+                          "  }" +
+                          "  return 'المدة: '+durStr+' • متعدد الصيغ';" +
+                          "}" +
+                          "function extractYtId(u){" +
+                          "  if(!u) return '';" +
+                          "  var m1=u.match(/[?&]v=([a-zA-Z0-9_-]{11})/);" +
+                          "  if(m1) return m1[1];" +
+                          "  var m2=u.match(/\\/shorts\\/([a-zA-Z0-9_-]{11})/);" +
+                          "  if(m2) return m2[1];" +
+                          "  var m3=u.match(/youtu\\.be\\/([a-zA-Z0-9_-]{11})/);" +
+                          "  if(m3) return m3[1];" +
+                          "  return '';" +
+                          "}" +
+                          // 1. التقاط جميع بطاقات الفيديوهات في اليوتيوب والمواقع (حتى قبل تشغيلها)
+                          "var ytAnchors=document.querySelectorAll('a[href*=\"/watch?v=\"],a[href*=\"/shorts/\"],a[href*=\"youtu.be/\"]');" +
+                          "for(var i=0;i<ytAnchors.length;i++){" +
+                          "  var a=ytAnchors[i];" +
+                          "  var href=a.href||'';" +
+                          "  var vid=extractYtId(href);" +
+                          "  if(!vid || seen[vid]) continue;" +
+                          "  var card=a.closest('ytm-rich-item-renderer,ytm-video-with-context-renderer,ytm-compact-video-renderer,ytm-reel-item-renderer,ytd-rich-item-renderer,ytd-video-renderer,article,div')||a;" +
+                          "  var titleEl=card.querySelector('h3,h4,#video-title,.media-item-headline,[role=\"heading\"]');" +
+                          "  var vTitle=(titleEl?titleEl.innerText:(a.getAttribute('aria-label')||a.title||a.innerText||'')).trim();" +
+                          "  vTitle=vTitle.replace(/\\s+/g,' ');" +
+                          "  if(!vTitle || vTitle.length<2) continue;" +
+                          "  seen[vid]=true;" +
+                          "  var durEl=card.querySelector('ytm-thumbnail-overlay-time-status-renderer,.badge-shape-wiz__text,span[aria-label*=\":\"]');" +
+                          "  var dur=durEl?durEl.innerText.trim():'';" +
+                          "  var thumb='https://i.ytimg.com/vi/'+vid+'/hqdefault.jpg';" +
+                          "  list.push({url:href,title:vTitle,thumb:thumb,type:'🎬 فيديو يوتيوب',ext:'mp4',sizeLabel:estSizeFromDur(dur),category:'video',isVideo:true});" +
+                          "}" +
+                          // 2. التقاط مشغلات الفيديو النشطة (<video>)
+                          "var watchedSrc='';" +
                           "var vids=document.querySelectorAll('video');" +
-                          "for(var i=0;i<vids.length;i++){" +
-                          "  var v=vids[i];" +
+                          "for(var vIdx=0;vIdx<vids.length;vIdx++){" +
+                          "  var v=vids[vIdx];" +
                           "  var src=v.currentSrc||v.src||'';" +
-                          "  var poster=v.poster||pThumb;" +
-                          "  var res=(v.videoHeight>0)?(v.videoHeight+'p'):'HD';" +
                           "  if(src && src.indexOf('http')===0){" +
-                          "    list.push({url:src,title:pTitle,thumb:poster,type:'🎬 فيديو',ext:'mp4',res:res,isVideo:true});" +
+                          "    watchedSrc=src;" +
+                          "    var poster=v.poster||pThumb;" +
+                          "    var curVid=extractYtId(location.href);" +
+                          "    if(curVid) poster='https://i.ytimg.com/vi/'+curVid+'/hqdefault.jpg';" +
+                          "    list.push({url:src,title:pTitle||'فيديو الصفحة',thumb:poster,type:'🎬 فيديو نشط',ext:'mp4',sizeLabel:'جاري الحساب...',category:'video',isVideo:true});" +
+                          "  }" +
+                          "  if(!v._novaHooked){" +
+                          "    v._novaHooked=true;" +
+                          "    v.addEventListener('play',function(){if(window.NovaBridge)NovaBridge.onVideoPlaybackState(true,this.currentSrc||this.src||'');});" +
+                          "    v.addEventListener('pause',function(){if(window.NovaBridge)NovaBridge.onVideoPlaybackState(false,'');});" +
                           "  }" +
                           "}" +
+                          // 3. التقاط روابط الملفات والصوتيات المباشرة
                           "var links=document.querySelectorAll('a[href]');" +
                           "for(var j=0;j<links.length;j++){" +
-                          "  var href=links[j].href||'';" +
-                          "  var low=href.toLowerCase().split('?')[0];" +
-                          "  var txt=(links[j].innerText||pTitle).trim();" +
+                          "  var lHref=links[j].href||'';" +
+                          "  if(!lHref || seen[lHref]) continue;" +
+                          "  var low=lHref.toLowerCase().split('?')[0];" +
+                          "  var lTxt=(links[j].innerText||links[j].title||pTitle).trim().replace(/\\s+/g,' ');" +
                           "  if(low.endsWith('.mp4')||low.endsWith('.mkv')||low.endsWith('.webm')||low.endsWith('.m3u8')){" +
-                          "    list.push({url:href,title:txt,thumb:pThumb,type:'🎬 فيديو مباشر',ext:'mp4',res:'HD',isVideo:true});" +
+                          "    seen[lHref]=true;" +
+                          "    list.push({url:lHref,title:lTxt,thumb:pThumb,type:'🎬 فيديو مباشر',ext:'mp4',sizeLabel:'جاري الحساب...',category:'video',isVideo:true});" +
                           "  }else if(low.endsWith('.mp3')||low.endsWith('.m4a')){" +
-                          "    list.push({url:href,title:txt,thumb:pThumb,type:'🎵 ملف صوتي',ext:'mp3',res:'Audio',isVideo:false});" +
-                          "  }else if(low.endsWith('.apk')){" +
-                          "    list.push({url:href,title:txt,thumb:'',type:'📦 تطبيق APK',ext:'apk',res:'Android',isVideo:false});" +
-                          "  }else if(low.endsWith('.zip')||low.endsWith('.rar')||low.endsWith('.pdf')){" +
+                          "    seen[lHref]=true;" +
+                          "    list.push({url:lHref,title:lTxt,thumb:pThumb,type:'🎵 ملف صوتي',ext:'mp3',sizeLabel:'جاري الحساب...',category:'file',isVideo:false});" +
+                          "  }else if(low.endsWith('.apk')||low.endsWith('.zip')||low.endsWith('.rar')||low.endsWith('.pdf')){" +
+                          "    seen[lHref]=true;" +
                           "    var ext=low.substring(low.lastIndexOf('.')+1);" +
-                          "    list.push({url:href,title:txt,thumb:'',type:'📄 ملف '+ext.toUpperCase(),ext:ext,res:'File',isVideo:false});" +
+                          "    list.push({url:lHref,title:lTxt,thumb:'',type:'📦 ملف '+ext.toUpperCase(),ext:ext,sizeLabel:'جاري الحساب...',category:'file',isVideo:false});" +
+                          "  }" +
+                          "}" +
+                          // 4. التقاط الصور الواضحة في الصفحة
+                          "var imgs=document.querySelectorAll('img[src]');" +
+                          "var imgCount=0;" +
+                          "for(var k=0;k<imgs.length && imgCount<15;k++){" +
+                          "  var im=imgs[k];" +
+                          "  var iSrc=im.currentSrc||im.src||'';" +
+                          "  if(!iSrc || iSrc.indexOf('http')!==0 || seen[iSrc]) continue;" +
+                          "  if(im.naturalWidth>=180 && im.naturalHeight>=140){" +
+                          "    seen[iSrc]=true;" +
+                          "    imgCount++;" +
+                          "    var iName=(im.alt||pTitle||'صورة_'+(imgCount)).trim();" +
+                          "    list.push({url:iSrc,title:iName,thumb:iSrc,type:'🖼️ صورة',ext:'jpg',sizeLabel:'جاري الحساب...',category:'image',isVideo:false});" +
                           "  }" +
                           "}" +
                           "if(window.NovaBridge){" +
-                          "  NovaBridge.onSmartMediaScanned(JSON.stringify({pageTitle:pTitle,pageThumb:pThumb,items:list}));" +
+                          "  NovaBridge.onPageCatalogScanned(JSON.stringify({pageTitle:pTitle,pageThumb:pThumb,watchedSrc:watchedSrc,items:list}));" +
+                          "}" +
+                          // مراقبة التمرير المستمر في اليوتيوب لالتقاط الفيديوهات الجديدة فوراً
+                          "if(!window._novaScrollObserver){" +
+                          "  window._novaScrollObserver=true;" +
+                          "  var scrollTimer=null;" +
+                          "  window.addEventListener('scroll',function(){" +
+                          "    clearTimeout(scrollTimer);" +
+                          "    scrollTimer=setTimeout(function(){if(window._novaRescan)window._novaRescan();},900);" +
+                          "  },{passive:true});" +
                           "}" +
                           "}catch(e){}" +
                           "})()";
-                  wv.evaluateJavascript(js, null);
+                  wv.evaluateJavascript("window._novaRescan=function(){" + js.substring("javascript:".length()) + "};window._novaRescan();", null);
               }
 
               // ==================== أوضاع السرعة الموحدة (تصفح + بث حي + تحميل) ====================
@@ -3599,11 +3820,6 @@ jobs:
                           "  var v=vids[i];" +
                           "  v.preload='auto';" +
                           "  v.setAttribute('playsinline','true');" +
-                          "  if(!v._novaHooked){" +
-                          "    v._novaHooked=true;" +
-                          "    v.addEventListener('play',function(){if(window.NovaBridge)NovaBridge.onVideoPlaybackState(true);});" +
-                          "    v.addEventListener('pause',function(){if(window.NovaBridge)NovaBridge.onVideoPlaybackState(false);});" +
-                          "  }" +
                           "}" +
                           "})()";
                   wv.evaluateJavascript(js, null);
@@ -3728,7 +3944,7 @@ jobs:
                               ProxyHelper.setLiveStreamActive(true);
                           }
                           if (AdBlocker.isMediaOrDownloadableUrl(reqUrl)) {
-                              runOnUiThread(() -> onNetworkMediaDetected(reqUrl));
+                              runOnUiThread(() -> onNetworkStreamIntercepted(reqUrl));
                           }
                           return super.shouldInterceptRequest(view, request);
                       }
@@ -3755,13 +3971,17 @@ jobs:
                       public void onPageStarted(WebView view, String pageUrl, Bitmap favicon) {
                           tab.url = pageUrl;
                           ProxyHelper.setLiveStreamActive(false);
-                          detectedMediaMap.clear();
+                          smartPageCatalog.clear();
+                          activeWatchedVideoUrl = "";
+                          activeWatchedAudioUrl = "";
                           currentPageTitle = "";
                           currentPageThumb = "";
                           if (getCurrentWebView() == view) {
                               etUrl.setText(pageUrl);
                               progressBar.setVisibility(View.VISIBLE);
-                              fabGoldenContainer.setVisibility(View.GONE);
+                              // الزر الذهبي يبقى ثابتاً وظاهراً دائماً في كل الصفحات
+                              fabGoldenContainer.setVisibility(View.VISIBLE);
+                              tvGoldenBadge.setText("0");
                               updateSpeedModeUI();
                           }
                       }
@@ -3778,8 +3998,11 @@ jobs:
                           } else if (mode == ProxyHelper.SPEED_MODE_ECO) {
                               injectEcoDataSaverJs(view);
                           }
-                          injectSmartMediaScannerJs(view);
-                          mainHandler.postDelayed(() -> injectSmartMediaScannerJs(view), 2200);
+
+                          // مسح فوري + متدرج للصفحة لالتقاط كل الفيديوهات والملفات والصور بمجرد ظهورها
+                          injectSmartPageScannerJs(view);
+                          mainHandler.postDelayed(() -> injectSmartPageScannerJs(view), 1000);
+                          mainHandler.postDelayed(() -> injectSmartPageScannerJs(view), 2500);
 
                           if (getCurrentWebView() == view) {
                               etUrl.setText(pageUrl);
@@ -3809,7 +4032,8 @@ jobs:
                       String name = URLUtil.guessFileName(dlUrl, contentDisposition, mimetype);
                       String ext = MimeTypeMap.getFileExtensionFromUrl(name);
                       if (ext == null || ext.isEmpty()) ext = "bin";
-                      MediaItem item = new MediaItem(dlUrl, name, currentPageThumb, "📦 ملف للتحميل", ext, "مباشر", false);
+                      String sizeStr = contentLength > 0 ? ("الحجم: " + DownloadAdapter.formatSize(contentLength)) : "ملف مباشر";
+                      MediaItem item = new MediaItem(dlUrl, name, currentPageThumb, "📦 ملف للتحميل", ext, sizeStr, "file", false);
                       showFormatAndQualityPicker(item);
                   });
 
@@ -3818,18 +4042,29 @@ jobs:
                   wv.loadUrl(url);
               }
 
-              private void onNetworkMediaDetected(String mediaUrl) {
-                  String key = AdBlocker.normalizeStreamKey(mediaUrl);
-                  if (!detectedMediaMap.containsKey(key)) {
-                      String lower = mediaUrl.toLowerCase(Locale.ROOT);
-                      boolean isAudio = lower.contains(".mp3") || lower.contains(".m4a") || lower.contains("itag=140");
-                      boolean isVideo = !isAudio && (lower.contains(".mp4") || lower.contains(".m3u8") || lower.contains(".webm") || lower.contains("videoplayback"));
-                      String title = !currentPageTitle.isEmpty() ? currentPageTitle : URLUtil.guessFileName(mediaUrl, null, null);
-                      String type = isAudio ? "🎵 مسار صوتي" : (isVideo ? "🎬 بث/فيديو" : "📦 ملف");
-                      String ext = isAudio ? "m4a" : (isVideo ? "mp4" : "bin");
+              private void onNetworkStreamIntercepted(String mediaUrl) {
+                  String lower = mediaUrl.toLowerCase(Locale.ROOT);
+                  boolean isAudio = lower.contains(".mp3") || lower.contains(".m4a") || lower.contains("itag=140") || lower.contains("mime=audio");
+                  if (isAudio) {
+                      activeWatchedAudioUrl = mediaUrl;
+                  } else {
+                      activeWatchedVideoUrl = mediaUrl;
+                  }
 
-                      detectedMediaMap.put(key, new MediaItem(mediaUrl, title, currentPageThumb, type, ext, "HD", isVideo));
+                  String key = AdBlocker.normalizeStreamKey(mediaUrl);
+                  if (!smartPageCatalog.containsKey(key)) {
+                      String title = !currentPageTitle.isEmpty() ? currentPageTitle : URLUtil.guessFileName(mediaUrl, null, null);
+                      String type = isAudio ? "🎵 مسار صوتي" : "🎬 بث/فيديو";
+                      String ext = isAudio ? "m4a" : "mp4";
+                      String cat = isAudio ? "file" : "video";
+                      MediaItem item = new MediaItem(mediaUrl, title, currentPageThumb, type, ext, "جاري الحساب...", cat, !isAudio);
+                      smartPageCatalog.put(key, item);
                       triggerGoldenButtonShake();
+                  } else {
+                      MediaItem existing = smartPageCatalog.get(key);
+                      if (existing != null && !isAudio) {
+                          existing.streamDownloadUrl = mediaUrl;
+                      }
                   }
               }
 
@@ -3930,7 +4165,8 @@ jobs:
 
               private void showBrowserMenu() {
                   String[] items = {
-                          "⚡ فحص الصفحة بالزر الذهبي (التحميل الذكي)",
+                          "✨ التحميل الذكي (التقاط كل فيديوهات وملفات الصفحة)",
+                          "⬇️ التحميل المباشر (الفيديو المشاهَد الآن)",
                           "🚀 أوضاع السرعة (الخط الساخن / العادي / الاقتصادي)",
                           "تحديث الصفحة",
                           "إضافة إلى الإشارات المرجعية",
@@ -3945,30 +4181,33 @@ jobs:
                               WebView wv = getCurrentWebView();
                               switch (which) {
                                   case 0:
-                                      if (wv != null) injectSmartMediaScannerJs(wv);
-                                      onGoldenFloatingButtonClicked();
+                                      if (wv != null) injectSmartPageScannerJs(wv);
+                                      openSmartDownloadGallery();
                                       break;
-                                  case 1: showSpeedModeSelectorDialog(); break;
-                                  case 2: if (wv != null) wv.reload(); break;
-                                  case 3:
+                                  case 1:
+                                      openDirectWatchedMediaDownload();
+                                      break;
+                                  case 2: showSpeedModeSelectorDialog(); break;
+                                  case 3: if (wv != null) wv.reload(); break;
+                                  case 4:
                                       if (wv != null && wv.getUrl() != null) {
                                           db.addBookmark(wv.getTitle() != null ? wv.getTitle() : wv.getUrl(), wv.getUrl());
                                           Toast.makeText(this, "تم الحفظ في المفضلة", Toast.LENGTH_SHORT).show();
                                       }
                                       break;
-                                  case 4: showBookmarksDialog(); break;
-                                  case 5:
+                                  case 5: showBookmarksDialog(); break;
+                                  case 6:
                                       findBar.setVisibility(View.VISIBLE);
                                       etFindQuery.requestFocus();
                                       break;
-                                  case 6:
+                                  case 7:
                                       isDesktopMode = !isDesktopMode;
                                       if (wv != null) {
                                           applyUserAgent(wv.getSettings());
                                           wv.reload();
                                       }
                                       break;
-                                  case 7:
+                                  case 8:
                                       if (wv != null) {
                                           wv.clearCache(true);
                                           wv.clearHistory();
@@ -4463,7 +4702,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.release_tag || format('nova-pro-{0}', github.run_number) }}
-          name: Nova Pro Super-App v2.3.0
+          name: Nova Pro Super-App v2.4.0
           files: output_apks/*.apk
           draft: false
           prerelease: false

@@ -1,13 +1,13 @@
-name: Build Nova Pro Super-App APK (Browser + 1DM Engine + Shield VPN)
+name: Build Nova Pro Super-App APK (Unified Speed + Stream Boost + 1DM + VPN)
 on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'رقم الإصدار (مثال: v2.0.0)'
+        description: 'رقم الإصدار (مثال: v2.2.0)'
         required: false
-        default: 'v2.0.0'
+        default: 'v2.2.0'
         type: string
 
 permissions:
@@ -18,7 +18,7 @@ env:
 
 jobs:
   build-nova-pro:
-    name: Generate & Build Nova Pro Unified APK
+    name: Generate & Build Nova Pro v2.2.0 APK
     runs-on: ubuntu-latest
     steps:
       - name: 1. Checkout Repository
@@ -109,8 +109,8 @@ jobs:
                   applicationId "com.novabrowser.app"
                   minSdk 24
                   targetSdk 34
-                  versionCode 2
-                  versionName "2.0.0"
+                  versionCode 4
+                  versionName "2.2.0"
               }
               signingConfigs {
                   release {
@@ -187,6 +187,7 @@ jobs:
 
               <application
                   android:allowBackup="true"
+                  android:hardwareAccelerated="true"
                   android:icon="@mipmap/ic_launcher"
                   android:roundIcon="@mipmap/ic_launcher_round"
                   android:label="@string/app_name"
@@ -199,6 +200,7 @@ jobs:
                       android:name=".ui.MainActivity"
                       android:configChanges="orientation|screenSize|keyboardHidden"
                       android:exported="true"
+                      android:hardwareAccelerated="true"
                       android:windowSoftInputMode="adjustResize">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
@@ -494,24 +496,22 @@ jobs:
           </vector>
           EOF
 
-      - name: 10. Generate Unified XML Layouts (Browser + 1DM Turbo + Shield VPN)
+      - name: 10. Generate Unified XML Layouts (Browser + Live Stream Boost + 1DM + VPN)
         run: |
           cat << 'EOF' > app/src/main/res/layout/activity_main.xml
           <?xml version="1.0" encoding="utf-8"?>
           <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              xmlns:app="http://schemas.android.com/apk/res-auto"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
               android:background="@color/bg_primary">
 
-              <!-- الحاوية الرئيسية للوحدات الثلاث -->
               <FrameLayout
                   android:id="@+id/mainHubContainer"
                   android:layout_width="match_parent"
                   android:layout_height="match_parent"
                   android:layout_above="@id/unifiedBottomNav">
 
-                  <!-- ==================== 1. شاشة المتصفح الذكي ==================== -->
+                  <!-- ==================== 1. شاشة المتصفح الذكي والبث الحي ==================== -->
                   <RelativeLayout
                       android:id="@+id/panelBrowser"
                       android:layout_width="match_parent"
@@ -525,31 +525,44 @@ jobs:
                           android:background="@color/bg_secondary"
                           android:gravity="center_vertical"
                           android:orientation="horizontal"
-                          android:paddingHorizontal="8dp">
+                          android:paddingHorizontal="6dp">
 
                           <Button
                               android:id="@+id/btnVpnBadge"
                               android:layout_width="wrap_content"
                               android:layout_height="34dp"
                               android:backgroundTint="@color/bg_card"
-                              android:minWidth="68dp"
-                              android:paddingHorizontal="8dp"
-                              android:text="VPN: OFF"
+                              android:minWidth="54dp"
+                              android:paddingHorizontal="6dp"
+                              android:text="VPN"
                               android:textColor="@color/text_secondary"
+                              android:textSize="10sp"
+                              android:textStyle="bold" />
+
+                          <Button
+                              android:id="@+id/btnSpeedModeBadge"
+                              android:layout_width="wrap_content"
+                              android:layout_height="34dp"
+                              android:layout_marginStart="4dp"
+                              android:backgroundTint="@color/bg_card"
+                              android:minWidth="68dp"
+                              android:paddingHorizontal="7dp"
+                              android:text="⚖️ عادي"
+                              android:textColor="@color/accent_blue"
                               android:textSize="10sp"
                               android:textStyle="bold" />
 
                           <EditText
                               android:id="@+id/etUrl"
                               android:layout_width="0dp"
-                              android:layout_height="40dp"
-                              android:layout_marginHorizontal="6dp"
+                              android:layout_height="38dp"
+                              android:layout_marginHorizontal="5dp"
                               android:layout_weight="1"
                               android:background="@drawable/bg_url_bar"
-                              android:hint="ابحث أو أدخل الرابط..."
+                              android:hint="ابحث أو أدخل رابط البث..."
                               android:imeOptions="actionGo"
                               android:inputType="textUri"
-                              android:paddingHorizontal="14dp"
+                              android:paddingHorizontal="12dp"
                               android:singleLine="true"
                               android:textColor="@color/text_primary"
                               android:textColorHint="@color/text_secondary"
@@ -557,27 +570,41 @@ jobs:
 
                           <ImageButton
                               android:id="@+id/btnFloatingPlayer"
-                              android:layout_width="36dp"
-                              android:layout_height="36dp"
+                              android:layout_width="34dp"
+                              android:layout_height="34dp"
                               android:background="?attr/selectableItemBackgroundBorderless"
                               android:contentDescription="Floating Video"
                               android:src="@drawable/ic_pip" />
 
                           <ImageButton
                               android:id="@+id/btnBrowserMenu"
-                              android:layout_width="36dp"
-                              android:layout_height="36dp"
+                              android:layout_width="34dp"
+                              android:layout_height="34dp"
                               android:background="?attr/selectableItemBackgroundBorderless"
                               android:contentDescription="Menu"
                               android:src="@drawable/ic_more" />
                       </LinearLayout>
+
+                      <!-- شريط حالة أولوية البث الحي في الخط الساخن -->
+                      <TextView
+                          android:id="@+id/tvStreamPriorityBanner"
+                          android:layout_width="match_parent"
+                          android:layout_height="24dp"
+                          android:layout_below="@id/topBar"
+                          android:background="#7F1D1D"
+                          android:gravity="center"
+                          android:text="🔥 الخط الساخن نشط: أولوية قصوى للبث المباشر والتصفح"
+                          android:textColor="#FCA5A5"
+                          android:textSize="11sp"
+                          android:textStyle="bold"
+                          android:visibility="gone" />
 
                       <ProgressBar
                           android:id="@+id/progressBar"
                           style="?android:attr/progressBarStyleHorizontal"
                           android:layout_width="match_parent"
                           android:layout_height="3dp"
-                          android:layout_below="@id/topBar"
+                          android:layout_below="@id/tvStreamPriorityBanner"
                           android:max="100"
                           android:visibility="gone" />
 
@@ -655,7 +682,6 @@ jobs:
                           android:textStyle="bold"
                           android:visibility="gone" />
 
-                      <!-- شريط تحكم المتصفح الداخلي -->
                       <LinearLayout
                           android:id="@+id/browserNavStrip"
                           android:layout_width="match_parent"
@@ -743,7 +769,6 @@ jobs:
                               android:textColor="@color/text_secondary"
                               android:textSize="13sp" />
 
-                          <!-- زر الاتصال الدائري -->
                           <Button
                               android:id="@+id/btnVpnPower"
                               android:layout_width="165dp"
@@ -764,7 +789,6 @@ jobs:
                               android:textSize="16sp"
                               android:textStyle="bold" />
 
-                          <!-- بطاقة إحصائيات النفق -->
                           <LinearLayout
                               android:layout_width="match_parent"
                               android:layout_height="wrap_content"
@@ -849,7 +873,6 @@ jobs:
                               </LinearLayout>
                           </LinearLayout>
 
-                          <!-- اختيار الخادم / البروكسي -->
                           <LinearLayout
                               android:layout_width="match_parent"
                               android:layout_height="wrap_content"
@@ -905,7 +928,6 @@ jobs:
                               </LinearLayout>
                           </LinearLayout>
 
-                          <!-- خيارات الحماية المتقدمة -->
                           <LinearLayout
                               android:layout_width="match_parent"
                               android:layout_height="wrap_content"
@@ -961,14 +983,28 @@ jobs:
                           android:orientation="horizontal"
                           android:paddingHorizontal="12dp">
 
-                          <TextView
+                          <LinearLayout
                               android:layout_width="0dp"
                               android:layout_height="wrap_content"
                               android:layout_weight="1"
-                              android:text="1DM Turbo Engine (32 مسار)"
-                              android:textColor="@color/text_primary"
-                              android:textSize="16sp"
-                              android:textStyle="bold" />
+                              android:orientation="vertical">
+
+                              <TextView
+                                  android:layout_width="wrap_content"
+                                  android:layout_height="wrap_content"
+                                  android:text="1DM Turbo Engine (موحد مع المتصفح)"
+                                  android:textColor="@color/text_primary"
+                                  android:textSize="14sp"
+                                  android:textStyle="bold" />
+
+                              <TextView
+                                  android:id="@+id/tvDataConsumed"
+                                  android:layout_width="wrap_content"
+                                  android:layout_height="wrap_content"
+                                  android:text="استهلاك الجلسة: 0 MB"
+                                  android:textColor="@color/accent_teal"
+                                  android:textSize="11sp" />
+                          </LinearLayout>
 
                           <Button
                               android:id="@+id/btnBatchImport"
@@ -988,7 +1024,6 @@ jobs:
                               android:src="@drawable/ic_add" />
                       </LinearLayout>
 
-                      <!-- شريط التحكم السريع بالسرعة والمسارات -->
                       <LinearLayout
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
@@ -997,48 +1032,49 @@ jobs:
                           android:padding="8dp">
 
                           <Button
+                              android:id="@+id/btnDlSpeedProfile"
+                              android:layout_width="0dp"
+                              android:layout_height="38dp"
+                              android:layout_marginEnd="3dp"
+                              android:layout_weight="1.2"
+                              android:backgroundTint="@color/bg_secondary"
+                              android:text="⚖️ الباقة العادية"
+                              android:textColor="@color/accent_blue"
+                              android:textSize="10sp"
+                              android:textStyle="bold" />
+
+                          <Button
                               android:id="@+id/btnThreadConfig"
                               android:layout_width="0dp"
-                              android:layout_height="36dp"
-                              android:layout_marginEnd="3dp"
-                              android:layout_weight="1"
+                              android:layout_height="38dp"
+                              android:layout_marginHorizontal="3dp"
+                              android:layout_weight="0.9"
                               android:backgroundTint="@color/bg_secondary"
-                              android:text="المسارات: 16"
-                              android:textColor="@color/accent_blue"
-                              android:textSize="11sp" />
+                              android:text="8 مسار"
+                              android:textColor="@color/text_primary"
+                              android:textSize="10sp" />
 
                           <Button
                               android:id="@+id/btnSpeedLimit"
                               android:layout_width="0dp"
-                              android:layout_height="36dp"
+                              android:layout_height="38dp"
                               android:layout_marginHorizontal="3dp"
                               android:layout_weight="1"
                               android:backgroundTint="@color/bg_secondary"
-                              android:text="السرعة: مفتوحة"
+                              android:text="400 KB/s"
                               android:textColor="@color/accent_green"
-                              android:textSize="11sp" />
-
-                          <Button
-                              android:id="@+id/btnWifiOnly"
-                              android:layout_width="0dp"
-                              android:layout_height="36dp"
-                              android:layout_marginHorizontal="3dp"
-                              android:layout_weight="1"
-                              android:backgroundTint="@color/bg_secondary"
-                              android:text="الكل (Wi-Fi/بيانات)"
-                              android:textColor="@color/accent_orange"
                               android:textSize="10sp" />
 
                           <Button
                               android:id="@+id/btnAutoStop"
                               android:layout_width="0dp"
-                              android:layout_height="36dp"
+                              android:layout_height="38dp"
                               android:layout_marginStart="3dp"
-                              android:layout_weight="1"
+                              android:layout_weight="0.8"
                               android:backgroundTint="@color/bg_secondary"
                               android:text="مؤقت"
                               android:textColor="@color/accent_purple"
-                              android:textSize="11sp" />
+                              android:textSize="10sp" />
                       </LinearLayout>
 
                       <TextView
@@ -1047,7 +1083,7 @@ jobs:
                           android:layout_height="wrap_content"
                           android:gravity="center"
                           android:padding="32dp"
-                          android:text="لا توجد تحميلات نشطة.\nاضغط (+) لإضافة رابط أو تصفح أي موقع لاقتناص الوسائط تلقائياً."
+                          android:text="لا توجد تحميلات نشطة.\nوضع السرعة المختار ينطبق تلقائياً على التصفح والبث المباشر والتحميل معاً."
                           android:textColor="@color/text_secondary"
                           android:textSize="13sp"
                           android:visibility="gone" />
@@ -1061,7 +1097,7 @@ jobs:
                   </LinearLayout>
               </FrameLayout>
 
-              <!-- ==================== شريط التنقل الموحد بين التطبيقات الثلاثة ==================== -->
+              <!-- ==================== شريط التنقل الموحد ==================== -->
               <LinearLayout
                   android:id="@+id/unifiedBottomNav"
                   android:layout_width="match_parent"
@@ -1188,7 +1224,7 @@ jobs:
                           android:background="@color/bg_card"
                           android:paddingHorizontal="8dp"
                           android:paddingVertical="2dp"
-                          android:text="16T"
+                          android:text="32T"
                           android:textColor="@color/accent_orange"
                           android:textSize="11sp"
                           android:textStyle="bold" />
@@ -1332,7 +1368,7 @@ jobs:
           </LinearLayout>
           EOF
 
-      - name: 11. Generate Java Models, SQLite Database & Shared Security/Proxy Helpers
+      - name: 11. Generate Java Models, SQLite Database & Unified Speed/Stream Helpers
         run: |
           cat << 'EOF' > app/src/main/java/com/novabrowser/app/model/TabItem.java
           package com.novabrowser.app.model;
@@ -1416,7 +1452,7 @@ jobs:
                           "referer TEXT," +
                           "total_bytes INTEGER DEFAULT 0," +
                           "downloaded_bytes INTEGER DEFAULT 0," +
-                          "threads INTEGER DEFAULT 16," +
+                          "threads INTEGER DEFAULT 8," +
                           "status INTEGER DEFAULT 0," +
                           "error_msg TEXT)");
                   db.execSQL("CREATE TABLE " + TABLE_SEGMENTS + " (" +
@@ -1613,6 +1649,12 @@ jobs:
                           lower.endsWith(".apk") || lower.endsWith(".pdf") ||
                           lower.endsWith(".iso");
               }
+
+              public static boolean isLiveStreamSegment(String url) {
+                  if (url == null) return false;
+                  String lower = url.toLowerCase(Locale.ROOT);
+                  return lower.contains(".m3u8") || lower.contains(".mpd") || lower.contains(".ts?");
+              }
           }
           EOF
 
@@ -1621,12 +1663,80 @@ jobs:
           import android.content.Context;
           import android.net.ConnectivityManager;
           import android.net.NetworkCapabilities;
+          import android.net.TrafficStats;
+          import android.os.Process;
           import androidx.webkit.ProxyConfig;
           import androidx.webkit.ProxyController;
           import androidx.webkit.WebViewFeature;
 
           public class ProxyHelper {
               private static final String PREFS = "nova_pro_prefs";
+
+              // أوضاع السرعة الموحدة (تتحكم بالتصفح والبث الحي والتحميل معاً)
+              public static final int SPEED_MODE_HOT = 0;     // الخط الساخن: بث حي فائق + تصفح سريع + 32 مسار تحميل
+              public static final int SPEED_MODE_NORMAL = 1;  // الباقة العادية: تصفح قياسي + 8 مسارات تحميل
+              public static final int SPEED_MODE_ECO = 2;     // السرعة الاقتصادية: توفير البيانات + مساران تحميل
+
+              private static long sessionStartBytes = -1L;
+              private static volatile boolean liveStreamActive = false;
+
+              public static boolean isLiveStreamActive() {
+                  return liveStreamActive;
+              }
+
+              public static void setLiveStreamActive(boolean active) {
+                  liveStreamActive = active;
+              }
+
+              public static int getSpeedMode(Context ctx) {
+                  return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("speed_mode", SPEED_MODE_NORMAL);
+              }
+
+              public static void setSpeedMode(Context ctx, int mode) {
+                  ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("speed_mode", mode).apply();
+                  if (mode == SPEED_MODE_HOT) {
+                      setDefaultThreads(ctx, 32);
+                      setSpeedLimitBytes(ctx, 0L); // مفتوحة بالكامل
+                  } else if (mode == SPEED_MODE_NORMAL) {
+                      setDefaultThreads(ctx, 8);
+                      setSpeedLimitBytes(ctx, 409600L); // 400 KB/s متوازنة
+                  } else if (mode == SPEED_MODE_ECO) {
+                      setDefaultThreads(ctx, 2);
+                      setSpeedLimitBytes(ctx, 81920L); // 80 KB/s اقتصادية
+                  }
+              }
+
+              // التحكيم الذكي للنطاق الترددي: يمنح الأولوية للبث المباشر والمباريات أثناء تشغيلها في الخط الساخن
+              public static long getEffectiveDownloadSpeedLimit(Context ctx) {
+                  int mode = getSpeedMode(ctx);
+                  if (mode == SPEED_MODE_HOT && liveStreamActive) {
+                      return 153600L; // تخفيض التحميل في الخلفية مؤقتاً إلى 150KB/s لمنح 95% من السرعة للبث المباشر
+                  }
+                  return getSpeedLimitBytes(ctx);
+              }
+
+              public static String getSpeedModeShortLabel(int mode) {
+                  if (mode == SPEED_MODE_HOT) return "🔥 ساخن";
+                  if (mode == SPEED_MODE_ECO) return "🌱 اقتصادي";
+                  return "⚖️ عادي";
+              }
+
+              public static String getSpeedModeFullLabel(int mode) {
+                  if (mode == SPEED_MODE_HOT) return "🔥 الخط الساخن (بث + تحميل)";
+                  if (mode == SPEED_MODE_ECO) return "🌱 السرعة الاقتصادية";
+                  return "⚖️ الباقة العادية";
+              }
+
+              public static long getAppSessionDataUsed() {
+                  int uid = Process.myUid();
+                  long rx = TrafficStats.getUidRxBytes(uid);
+                  long tx = TrafficStats.getUidTxBytes(uid);
+                  long total = Math.max(0, rx) + Math.max(0, tx);
+                  if (sessionStartBytes < 0) {
+                      sessionStartBytes = total;
+                  }
+                  return Math.max(0, total - sessionStartBytes);
+              }
 
               public static boolean isCustomProxyEnabled(Context ctx) {
                   return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("proxy_enabled", false);
@@ -1684,7 +1794,7 @@ jobs:
               }
 
               public static int getDefaultThreads(Context ctx) {
-                  return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("threads", 16);
+                  return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("threads", 8);
               }
 
               public static void setDefaultThreads(Context ctx, int threads) {
@@ -1693,7 +1803,7 @@ jobs:
               }
 
               public static long getSpeedLimitBytes(Context ctx) {
-                  return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("speed_limit", 0L);
+                  return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("speed_limit", 409600L);
               }
 
               public static void setSpeedLimitBytes(Context ctx, long bytesPerSec) {
@@ -1717,7 +1827,7 @@ jobs:
           }
           EOF
 
-      - name: 12. Generate Services (NovaVpnService, 32-Thread DownloadService & FloatingVideoService)
+      - name: 12. Generate Services (Stream-Aware DownloadService, VPN & Floating Player)
         run: |
           cat << 'EOF' > app/src/main/java/com/novabrowser/app/service/NovaVpnService.java
           package com.novabrowser.app.service;
@@ -1936,9 +2046,11 @@ jobs:
 
               @Override
               public int onStartCommand(Intent intent, int flags, int startId) {
+                  int mode = ProxyHelper.getSpeedMode(this);
+                  String modeName = ProxyHelper.getSpeedModeFullLabel(mode);
                   Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
-                          .setContentTitle("1DM Turbo Download Engine")
-                          .setContentText("محرك التحميل المتعدد (حتى 32 مسار) نشط...")
+                          .setContentTitle("1DM Turbo Engine • " + modeName)
+                          .setContentText("محرك التحميل المتعدد نشط...")
                           .setSmallIcon(android.R.drawable.stat_sys_download)
                           .setOngoing(true)
                           .build();
@@ -2018,6 +2130,7 @@ jobs:
               private void resumeTask(long taskId) {
                   DownloadTask t = db.getTaskById(taskId);
                   if (t != null && t.status != DownloadTask.STATUS_RUNNING) {
+                      t.threads = ProxyHelper.getDefaultThreads(this);
                       t.status = DownloadTask.STATUS_RUNNING;
                       db.updateTask(t);
                       startTaskExecution(t);
@@ -2038,6 +2151,9 @@ jobs:
                   conn.setReadTimeout(20000);
                   conn.setInstanceFollowRedirects(true);
                   conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36");
+                  if (ProxyHelper.getSpeedMode(this) == ProxyHelper.SPEED_MODE_HOT) {
+                      conn.setRequestProperty("Connection", "keep-alive");
+                  }
                   if (task.cookie != null && !task.cookie.isEmpty()) {
                       conn.setRequestProperty("Cookie", task.cookie);
                   }
@@ -2120,6 +2236,13 @@ jobs:
 
                               segmentPool.execute(() -> {
                                   try {
+                                      int initMode = ProxyHelper.getSpeedMode(DownloadService.this);
+                                      if (initMode == ProxyHelper.SPEED_MODE_HOT && !ProxyHelper.isLiveStreamActive()) {
+                                          Thread.currentThread().setPriority(Thread.MAX_PRIORITY);
+                                      } else {
+                                          Thread.currentThread().setPriority(Thread.NORM_PRIORITY);
+                                      }
+
                                       if (endByte >= 0 && startByte > endByte) return;
                                       HttpURLConnection conn = openConnection(task);
                                       if (endByte >= 0) {
@@ -2129,7 +2252,9 @@ jobs:
                                       RandomAccessFile out = new RandomAccessFile(task.filePath, "rw");
                                       out.seek(startByte);
 
-                                      byte[] buffer = new byte[32768];
+                                      int bufSize = (initMode == ProxyHelper.SPEED_MODE_HOT) ? 65536
+                                              : (initMode == ProxyHelper.SPEED_MODE_ECO ? 8192 : 16384);
+                                      byte[] buffer = new byte[bufSize];
                                       long currentPos = startByte;
                                       long lastSave = System.currentTimeMillis();
                                       long windowStart = System.currentTimeMillis();
@@ -2143,20 +2268,26 @@ jobs:
                                           intervalBytes.addAndGet(read);
                                           bytesInWindow += read;
 
-                                          long speedLimit = ProxyHelper.getSpeedLimitBytes(DownloadService.this);
+                                          // التحكيم اللحظي: يعطي الأولوية للبث المباشر والمباريات إذا كانت تعمل في المتصفح
+                                          long speedLimit = ProxyHelper.getEffectiveDownloadSpeedLimit(DownloadService.this);
                                           if (speedLimit > 0) {
-                                              long perThreadLimit = Math.max(10240L, speedLimit / threadCount);
+                                              long perThreadLimit = Math.max(4096L, speedLimit / threadCount);
                                               long elapsed = System.currentTimeMillis() - windowStart;
-                                              if (elapsed > 0 && bytesInWindow > perThreadLimit) {
+                                              if (bytesInWindow >= perThreadLimit) {
                                                   long expectedMs = (bytesInWindow * 1000L) / perThreadLimit;
-                                                  if (expectedMs > elapsed) Thread.sleep(expectedMs - elapsed);
+                                                  if (expectedMs > elapsed) {
+                                                      Thread.sleep(expectedMs - elapsed);
+                                                  }
                                                   windowStart = System.currentTimeMillis();
                                                   bytesInWindow = 0;
                                               }
+                                          } else {
+                                              windowStart = System.currentTimeMillis();
+                                              bytesInWindow = 0;
                                           }
 
                                           long now = System.currentTimeMillis();
-                                          if (now - lastSave >= 750) {
+                                          if (now - lastSave >= 700) {
                                               if (endByte >= 0) {
                                                   long[] orig = db.getSegmentProgress(task.id, segIndex);
                                                   long origStart = (orig != null) ? orig[0] : startByte;
@@ -2263,6 +2394,7 @@ jobs:
           import android.webkit.WebViewClient;
           import android.widget.ImageButton;
           import com.novabrowser.app.R;
+          import com.novabrowser.app.utils.ProxyHelper;
 
           public class FloatingVideoService extends Service {
               public static final String EXTRA_VIDEO_URL = "video_url";
@@ -2294,10 +2426,11 @@ jobs:
                   params.y = 180;
 
                   floatingWebView = floatingView.findViewById(R.id.floatingWebView);
+                  floatingWebView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
                   WebSettings ws = floatingWebView.getSettings();
                   ws.setJavaScriptEnabled(true);
                   ws.setDomStorageEnabled(true);
-                  ws.setMediaPlaybackRequiresUserGesture(false);
+                  ws.setMediaPlaybackRequiresUserGesture(ProxyHelper.getSpeedMode(this) == ProxyHelper.SPEED_MODE_ECO);
                   floatingWebView.setWebViewClient(new WebViewClient());
                   floatingWebView.setWebChromeClient(new WebChromeClient());
 
@@ -2336,6 +2469,7 @@ jobs:
                       }
                   });
 
+                  ProxyHelper.setLiveStreamActive(true);
                   windowManager.addView(floatingView, params);
               }
 
@@ -2353,6 +2487,7 @@ jobs:
               @Override
               public void onDestroy() {
                   super.onDestroy();
+                  ProxyHelper.setLiveStreamActive(false);
                   if (floatingWebView != null) floatingWebView.destroy();
                   if (floatingView != null && windowManager != null) windowManager.removeView(floatingView);
               }
@@ -2539,7 +2674,7 @@ jobs:
           }
           EOF
 
-      - name: 14. Generate Unified MainActivity (Browser + 1DM Turbo + Shield VPN)
+      - name: 14. Generate Unified MainActivity (Browsing + Live Stream Boost + 1DM + VPN)
         run: |
           cat << 'EOF' > app/src/main/java/com/novabrowser/app/ui/MainActivity.java
           package com.novabrowser.app.ui;
@@ -2568,6 +2703,7 @@ jobs:
           import android.view.View;
           import android.view.inputmethod.EditorInfo;
           import android.webkit.CookieManager;
+          import android.webkit.JavascriptInterface;
           import android.webkit.MimeTypeMap;
           import android.webkit.WebChromeClient;
           import android.webkit.WebResourceRequest;
@@ -2624,14 +2760,14 @@ jobs:
               private LinearLayout panelDownloads;
               private TextView tvNavBrowser, tvNavVpn, tvNavDownloads;
 
-              // عناصر المتصفح
+              // عناصر المتصفح والبث المباشر
               private FrameLayout webViewContainer;
               private EditText etUrl, etFindQuery;
               private ProgressBar progressBar;
               private SwipeRefreshLayout swipeRefresh;
               private LinearLayout findBar;
-              private TextView tvTabCount;
-              private Button btnVpnBadge, btnSniffedMedia;
+              private TextView tvTabCount, tvStreamPriorityBanner;
+              private Button btnVpnBadge, btnSpeedModeBadge, btnSniffedMedia;
               private final List<TabItem> tabs = new ArrayList<>();
               private int currentTabIndex = 0;
               private boolean isDesktopMode = false;
@@ -2647,8 +2783,8 @@ jobs:
               private DownloadDatabaseHelper db;
               private final List<DownloadTask> taskList = new ArrayList<>();
               private DownloadAdapter downloadAdapter;
-              private TextView tvEmptyDownloads;
-              private Button btnThreadConfig, btnSpeedLimit, btnWifiOnly, btnAutoStop;
+              private TextView tvEmptyDownloads, tvDataConsumed;
+              private Button btnDlSpeedProfile, btnThreadConfig, btnSpeedLimit, btnAutoStop;
               private final Handler mainHandler = new Handler(Looper.getMainLooper());
               private Runnable autoStopRunnable;
 
@@ -2677,7 +2813,7 @@ jobs:
                   requestAppPermissions();
                   ProxyHelper.syncWebViewProxy(this);
                   updateVpnDashboardUI();
-                  updateDownloadConfigButtons();
+                  updateSpeedModeUI();
 
                   String startUrl = HOME_URL;
                   if (getIntent() != null && getIntent().getData() != null) {
@@ -2713,6 +2849,150 @@ jobs:
                   if (tabIdx == 2) refreshDownloadsList();
               }
 
+              // ==================== جسر مراقبة البث المباشر والفيديو داخل المتصفح ====================
+              public class NovaStreamBridge {
+                  @JavascriptInterface
+                  public void onVideoPlaybackState(final boolean isPlaying) {
+                      ProxyHelper.setLiveStreamActive(isPlaying);
+                      runOnUiThread(() -> updateSpeedModeUI());
+                  }
+              }
+
+              // ==================== نافذة اختيار أوضاع السرعة الموحدة (تصفح + بث حي + تحميل) ====================
+              private void showSpeedModeSelectorDialog() {
+                  int currentMode = ProxyHelper.getSpeedMode(this);
+                  String usedStr = DownloadAdapter.formatSize(ProxyHelper.getAppSessionDataUsed());
+
+                  String[] options = {
+                          "🔥 1. الخط الساخن (بث مباشر + تصفح فائق + 32 مسار تحميل)\n• تسريع عتادي ومُسرّع بث المباريات والمقابلات + أولوية قصوى للبث الحي + 32 مسار تحميل مفتوح",
+                          "⚖️ 2. الباقة العادية (تصفح قياسي + 8 مسارات تحميل)\n• تصفح يومي متوازن + مانع إعلانات + تحميل بسرعة 400 KB/s",
+                          "🌱 3. السرعة الاقتصادية (توفير البيانات + مساران تحميل)\n• حظر الصور الثقيلة والفيديو التلقائي + تحميل اقتصادي 80 KB/s"
+                  };
+
+                  new AlertDialog.Builder(this)
+                          .setTitle("السرعة الموحدة: التصفح والبث الحي + التحميل (المستهلك: " + usedStr + ")")
+                          .setSingleChoiceItems(options, currentMode, (dialog, which) -> {
+                              ProxyHelper.setSpeedMode(this, which);
+                              applySpeedModeToAllWebViews(which);
+                              updateSpeedModeUI();
+                              dialog.dismiss();
+
+                              if (which == ProxyHelper.SPEED_MODE_HOT) {
+                                  Toast.makeText(this, "🔥 الخط الساخن: تسريع البث المباشر والتصفح والتحميل بأقصى طاقة!", Toast.LENGTH_LONG).show();
+                              } else if (which == ProxyHelper.SPEED_MODE_ECO) {
+                                  Toast.makeText(this, "🌱 السرعة الاقتصادية: تقليل استهلاك البيانات في التصفح والتحميل", Toast.LENGTH_LONG).show();
+                              } else {
+                                  Toast.makeText(this, "⚖️ الباقة العادية: سرعة متوسطة متوازنة للتصفح والتحميل", Toast.LENGTH_SHORT).show();
+                              }
+                          })
+                          .setNegativeButton("إغلاق", null)
+                          .show();
+              }
+
+              private void updateSpeedModeUI() {
+                  int mode = ProxyHelper.getSpeedMode(this);
+                  int color;
+                  if (mode == ProxyHelper.SPEED_MODE_HOT) {
+                      color = Color.parseColor("#EF4444");
+                  } else if (mode == ProxyHelper.SPEED_MODE_ECO) {
+                      color = Color.parseColor("#22C55E");
+                  } else {
+                      color = Color.parseColor("#38BDF8");
+                  }
+
+                  btnSpeedModeBadge.setText(ProxyHelper.getSpeedModeShortLabel(mode));
+                  btnSpeedModeBadge.setTextColor(color);
+
+                  btnDlSpeedProfile.setText(ProxyHelper.getSpeedModeFullLabel(mode));
+                  btnDlSpeedProfile.setTextColor(color);
+
+                  btnThreadConfig.setText(ProxyHelper.getDefaultThreads(this) + " مسار");
+                  long limit = ProxyHelper.getEffectiveDownloadSpeedLimit(this);
+                  btnSpeedLimit.setText(limit <= 0 ? "مفتوحة 🔥" : (limit / 1024) + " KB/s");
+
+                  if (tvStreamPriorityBanner != null) {
+                      if (mode == ProxyHelper.SPEED_MODE_HOT) {
+                          tvStreamPriorityBanner.setVisibility(View.VISIBLE);
+                          tvStreamPriorityBanner.setText(ProxyHelper.isLiveStreamActive()
+                                  ? "🔥 بث مباشر نشط الآن — تم توجيه أقصى سرعة للبث ومنع التقطيع"
+                                  : "🔥 الخط الساخن نشط: تسريع البث المباشر والتصفح + 32 مسار تحميل");
+                      } else {
+                          tvStreamPriorityBanner.setVisibility(View.GONE);
+                      }
+                  }
+
+                  if (tvDataConsumed != null) {
+                      tvDataConsumed.setText("استهلاك الجلسة: " + DownloadAdapter.formatSize(ProxyHelper.getAppSessionDataUsed()));
+                  }
+              }
+
+              private void applySpeedModeToAllWebViews(int mode) {
+                  for (TabItem tab : tabs) {
+                      if (tab.webView != null) {
+                          configureWebViewForSpeedMode(tab.webView, mode);
+                          if (mode == ProxyHelper.SPEED_MODE_HOT) {
+                              injectHotLineStreamBoosterJs(tab.webView);
+                          } else if (mode == ProxyHelper.SPEED_MODE_ECO) {
+                              injectEcoDataSaverJs(tab.webView);
+                          }
+                      }
+                  }
+              }
+
+              private void configureWebViewForSpeedMode(WebView wv, int mode) {
+                  WebSettings ws = wv.getSettings();
+                  if (mode == ProxyHelper.SPEED_MODE_HOT) {
+                      wv.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+                      ws.setBlockNetworkImage(false);
+                      ws.setLoadsImagesAutomatically(true);
+                      ws.setCacheMode(WebSettings.LOAD_DEFAULT);
+                      ws.setMediaPlaybackRequiresUserGesture(false);
+                  } else if (mode == ProxyHelper.SPEED_MODE_ECO) {
+                      wv.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+                      ws.setBlockNetworkImage(true);
+                      ws.setLoadsImagesAutomatically(false);
+                      ws.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
+                      ws.setMediaPlaybackRequiresUserGesture(true);
+                  } else {
+                      wv.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+                      ws.setBlockNetworkImage(false);
+                      ws.setLoadsImagesAutomatically(true);
+                      ws.setCacheMode(WebSettings.LOAD_DEFAULT);
+                      ws.setMediaPlaybackRequiresUserGesture(true);
+                  }
+              }
+
+              // حقن مُسرّع البث الحي (للمباريات والمقابلات) ومراقبة حالة الفيديو
+              private void injectHotLineStreamBoosterJs(WebView wv) {
+                  String js = "javascript:(function(){" +
+                          "var vids=document.querySelectorAll('video');" +
+                          "for(var i=0;i<vids.length;i++){" +
+                          "  var v=vids[i];" +
+                          "  v.preload='auto';" +
+                          "  v.setAttribute('playsinline','true');" +
+                          "  v.setAttribute('webkit-playsinline','true');" +
+                          "  if(!v._novaHooked){" +
+                          "    v._novaHooked=true;" +
+                          "    v.addEventListener('play',function(){if(window.NovaBridge)NovaBridge.onVideoPlaybackState(true);});" +
+                          "    v.addEventListener('playing',function(){if(window.NovaBridge)NovaBridge.onVideoPlaybackState(true);});" +
+                          "    v.addEventListener('pause',function(){if(window.NovaBridge)NovaBridge.onVideoPlaybackState(false);});" +
+                          "    v.addEventListener('ended',function(){if(window.NovaBridge)NovaBridge.onVideoPlaybackState(false);});" +
+                          "  }" +
+                          "  if(!v.paused && window.NovaBridge){NovaBridge.onVideoPlaybackState(true);}" +
+                          "}" +
+                          "})()";
+                  wv.evaluateJavascript(js, null);
+              }
+
+              private void injectEcoDataSaverJs(WebView wv) {
+                  ProxyHelper.setLiveStreamActive(false);
+                  String js = "javascript:(function(){" +
+                          "var media=document.querySelectorAll('video,audio');" +
+                          "for(var i=0;i<media.length;i++){media[i].pause();media[i].autoplay=false;media[i].preload='none';}" +
+                          "})()";
+                  wv.evaluateJavascript(js, null);
+              }
+
               // ==================== إعداد وحدة المتصفح الذكي ====================
               private void initBrowserViews() {
                   webViewContainer = findViewById(R.id.webViewContainer);
@@ -2722,10 +3002,13 @@ jobs:
                   swipeRefresh = findViewById(R.id.swipeRefresh);
                   findBar = findViewById(R.id.findBar);
                   tvTabCount = findViewById(R.id.tvTabCount);
+                  tvStreamPriorityBanner = findViewById(R.id.tvStreamPriorityBanner);
                   btnVpnBadge = findViewById(R.id.btnVpnBadge);
+                  btnSpeedModeBadge = findViewById(R.id.btnSpeedModeBadge);
                   btnSniffedMedia = findViewById(R.id.btnSniffedMedia);
 
                   btnVpnBadge.setOnClickListener(v -> switchHubTab(1));
+                  btnSpeedModeBadge.setOnClickListener(v -> showSpeedModeSelectorDialog());
 
                   etUrl.setOnEditorActionListener((v, actionId, event) -> {
                       if (actionId == EditorInfo.IME_ACTION_GO ||
@@ -2782,9 +3065,10 @@ jobs:
                   });
               }
 
-              @SuppressLint("SetJavaScriptEnabled")
+              @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
               private void createNewTab(String url, boolean incognito) {
                   WebView wv = new WebView(this);
+                  wv.addJavascriptInterface(new NovaStreamBridge(), "NovaBridge");
                   WebSettings ws = wv.getSettings();
                   ws.setJavaScriptEnabled(true);
                   ws.setDomStorageEnabled(!incognito);
@@ -2796,6 +3080,7 @@ jobs:
                   ws.setUseWideViewPort(true);
                   ws.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
                   applyUserAgent(ws);
+                  configureWebViewForSpeedMode(wv, ProxyHelper.getSpeedMode(this));
 
                   if (incognito) {
                       CookieManager.getInstance().setAcceptCookie(false);
@@ -2815,6 +3100,9 @@ jobs:
                           String reqUrl = request.getUrl().toString();
                           if (isAdBlockEnabled && AdBlocker.isAdHost(reqUrl)) {
                               return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
+                          }
+                          if (AdBlocker.isLiveStreamSegment(reqUrl)) {
+                              ProxyHelper.setLiveStreamActive(true);
                           }
                           if (AdBlocker.isMediaOrDownloadableUrl(reqUrl)) {
                               runOnUiThread(() -> onMediaDetected(reqUrl));
@@ -2843,9 +3131,11 @@ jobs:
                       @Override
                       public void onPageStarted(WebView view, String pageUrl, Bitmap favicon) {
                           tab.url = pageUrl;
+                          ProxyHelper.setLiveStreamActive(false);
                           if (getCurrentWebView() == view) {
                               etUrl.setText(pageUrl);
                               progressBar.setVisibility(View.VISIBLE);
+                              updateSpeedModeUI();
                           }
                       }
 
@@ -2853,10 +3143,17 @@ jobs:
                       public void onPageFinished(WebView view, String pageUrl) {
                           tab.url = pageUrl;
                           tab.title = view.getTitle();
+                          int mode = ProxyHelper.getSpeedMode(MainActivity.this);
+                          if (mode == ProxyHelper.SPEED_MODE_HOT) {
+                              injectHotLineStreamBoosterJs(view);
+                          } else if (mode == ProxyHelper.SPEED_MODE_ECO) {
+                              injectEcoDataSaverJs(view);
+                          }
                           if (getCurrentWebView() == view) {
                               etUrl.setText(pageUrl);
                               progressBar.setVisibility(View.GONE);
                               swipeRefresh.setRefreshing(false);
+                              updateSpeedModeUI();
                           }
                       }
                   });
@@ -2940,7 +3237,7 @@ jobs:
                               new AlertDialog.Builder(this)
                                       .setTitle("اختر الإجراء")
                                       .setItems(new String[]{
-                                              "تحميل توربيني مدمج (حتى 32 مسار)",
+                                              "تحميل حسب وضع السرعة الموحد (" + ProxyHelper.getSpeedModeShortLabel(ProxyHelper.getSpeedMode(this)) + ")",
                                               "إرسال إلى تطبيق 1DM+ الخارجي",
                                               "تشغيل في النافذة العائمة"
                                       }, (d2, act) -> {
@@ -3023,6 +3320,7 @@ jobs:
 
               private void showBrowserMenu() {
                   String[] items = {
+                          "السرعة الموحدة (الخط الساخن / العادي / الاقتصادي)",
                           "تحديث الصفحة",
                           "إضافة إلى الإشارات المرجعية",
                           "عرض الإشارات المرجعية",
@@ -3035,26 +3333,27 @@ jobs:
                           .setItems(items, (d, which) -> {
                               WebView wv = getCurrentWebView();
                               switch (which) {
-                                  case 0: if (wv != null) wv.reload(); break;
-                                  case 1:
+                                  case 0: showSpeedModeSelectorDialog(); break;
+                                  case 1: if (wv != null) wv.reload(); break;
+                                  case 2:
                                       if (wv != null && wv.getUrl() != null) {
                                           db.addBookmark(wv.getTitle() != null ? wv.getTitle() : wv.getUrl(), wv.getUrl());
                                           Toast.makeText(this, "تم الحفظ في المفضلة", Toast.LENGTH_SHORT).show();
                                       }
                                       break;
-                                  case 2: showBookmarksDialog(); break;
-                                  case 3:
+                                  case 3: showBookmarksDialog(); break;
+                                  case 4:
                                       findBar.setVisibility(View.VISIBLE);
                                       etFindQuery.requestFocus();
                                       break;
-                                  case 4:
+                                  case 5:
                                       isDesktopMode = !isDesktopMode;
                                       if (wv != null) {
                                           applyUserAgent(wv.getSettings());
                                           wv.reload();
                                       }
                                       break;
-                                  case 5:
+                                  case 6:
                                       if (wv != null) {
                                           wv.clearCache(true);
                                           wv.clearHistory();
@@ -3119,7 +3418,7 @@ jobs:
                   findViewById(R.id.btnSelectServer).setOnClickListener(v -> {
                       String[] servers = {
                               "🇨🇭 سويسرا - Secure Core (DNS 1.1.1.1 + NetShield)",
-                              "🇳🇱 هولندا - نفق فائق السرعة للتحميل",
+                              "🇳🇱 هولندا - نفق فائق السرعة للتحميل والبث",
                               "🇩🇪 ألمانيا - بروتوكول WireGuard DNS",
                               "🇺🇸 الولايات المتحدة - خادم البث والوسائط",
                               "🇯🇵 اليابان - زمن استجابة منخفض",
@@ -3190,7 +3489,7 @@ jobs:
 
                   boolean enabled = ProxyHelper.isCustomProxyEnabled(this);
                   new AlertDialog.Builder(this)
-                          .setTitle("نفق HTTP / SOCKS5 المخصص (للمتصفح والتحميلات)")
+                          .setTitle("نفق HTTP / SOCKS5 المخصص")
                           .setView(layout)
                           .setPositiveButton(enabled ? "إيقاف البروكسي المخصص" : "تفعيل وتطبيق", (d, w) -> {
                               String host = etHost.getText().toString().trim();
@@ -3201,7 +3500,6 @@ jobs:
                               ProxyHelper.saveProxyConfig(this, host, port);
                               ProxyHelper.setCustomProxyEnabled(this, !enabled);
                               updateVpnDashboardUI();
-                              Toast.makeText(this, !enabled ? "تم توجيه المتصفح والتحميلات عبر البروكسي" : "تم إيقاف البروكسي", Toast.LENGTH_SHORT).show();
                           })
                           .setNegativeButton("إلغاء", null)
                           .show();
@@ -3214,14 +3512,14 @@ jobs:
                       btnVpnPower.setTextColor(Color.parseColor("#22C55E"));
                       tvVpnSubtitle.setText("محمي • DNS مشفر (1.1.1.1) + NetShield نشط");
                       tvVpnSubtitle.setTextColor(Color.parseColor("#22C55E"));
-                      btnVpnBadge.setText("VPN: ON");
+                      btnVpnBadge.setText("VPN:ON");
                       btnVpnBadge.setTextColor(Color.parseColor("#22C55E"));
                   } else {
                       btnVpnPower.setText("اتصال سريع\nCONNECT");
                       btnVpnPower.setTextColor(Color.parseColor("#F8FAFC"));
                       tvVpnSubtitle.setText("غير متصل • التصفح المباشر");
                       tvVpnSubtitle.setTextColor(Color.parseColor("#94A3B8"));
-                      btnVpnBadge.setText("VPN: OFF");
+                      btnVpnBadge.setText("VPN");
                       btnVpnBadge.setTextColor(Color.parseColor("#94A3B8"));
                   }
 
@@ -3243,11 +3541,13 @@ jobs:
               // ==================== إعداد وحدة 1DM+ Turbo Downloader ====================
               private void initDownloadViews() {
                   tvEmptyDownloads = findViewById(R.id.tvEmptyDownloads);
+                  tvDataConsumed = findViewById(R.id.tvDataConsumed);
+                  btnDlSpeedProfile = findViewById(R.id.btnDlSpeedProfile);
                   btnThreadConfig = findViewById(R.id.btnThreadConfig);
                   btnSpeedLimit = findViewById(R.id.btnSpeedLimit);
-                  btnWifiOnly = findViewById(R.id.btnWifiOnly);
                   btnAutoStop = findViewById(R.id.btnAutoStop);
 
+                  btnDlSpeedProfile.setOnClickListener(v -> showSpeedModeSelectorDialog());
                   findViewById(R.id.btnAddDownload).setOnClickListener(v -> showNewDownloadDialog("", null, null));
                   findViewById(R.id.btnBatchImport).setOnClickListener(v -> showBatchImportDialog());
 
@@ -3294,32 +3594,25 @@ jobs:
                   rv.setAdapter(downloadAdapter);
 
                   btnThreadConfig.setOnClickListener(v -> {
-                      String[] opts = {"4 مسارات", "8 مسارات", "16 مساراً (موصى به)", "24 مساراً", "32 مساراً (أقصى سرعة)"};
-                      int[] vals = {4, 8, 16, 24, 32};
+                      String[] opts = {"2 مسار (اقتصادي)", "8 مسارات (الباقة العادية)", "16 مساراً", "32 مساراً (الخط الساخن 🔥)"};
+                      int[] vals = {2, 8, 16, 32};
                       new AlertDialog.Builder(this)
-                              .setTitle("عدد مسارات التحميل المتوازية (1DM Turbo)")
+                              .setTitle("تخصيص عدد المسارات")
                               .setItems(opts, (d, which) -> {
                                   ProxyHelper.setDefaultThreads(this, vals[which]);
-                                  updateDownloadConfigButtons();
+                                  updateSpeedModeUI();
                               }).show();
                   });
 
                   btnSpeedLimit.setOnClickListener(v -> {
-                      String[] labels = {"مفتوحة (بدون حد)", "150 KB/s", "500 KB/s", "1 MB/s", "3 MB/s"};
-                      long[] values = {0L, 153600L, 512000L, 1048576L, 3145728L};
+                      String[] labels = {"مفتوحة بالكامل (الخط الساخن 🔥)", "80 KB/s (السرعة الاقتصادية 🌱)", "250 KB/s", "400 KB/s (الباقة العادية ⚖️)", "1.5 MB/s"};
+                      long[] values = {0L, 81920L, 256000L, 409600L, 1572864L};
                       new AlertDialog.Builder(this)
-                              .setTitle("تحديد السرعة القصوى")
+                              .setTitle("تحديد سقف السرعة")
                               .setItems(labels, (d, which) -> {
                                   ProxyHelper.setSpeedLimitBytes(this, values[which]);
-                                  updateDownloadConfigButtons();
+                                  updateSpeedModeUI();
                               }).show();
-                  });
-
-                  btnWifiOnly.setOnClickListener(v -> {
-                      boolean next = !ProxyHelper.isWifiOnly(this);
-                      ProxyHelper.setWifiOnly(this, next);
-                      updateDownloadConfigButtons();
-                      Toast.makeText(this, next ? "تم تفعيل التحميل عبر Wi-Fi فقط" : "تم السماح بالتحميل عبر بيانات الهاتف", Toast.LENGTH_SHORT).show();
                   });
 
                   btnAutoStop.setOnClickListener(v -> showAutoStopDialog());
@@ -3330,13 +3623,9 @@ jobs:
                   taskList.addAll(db.getAllTasks());
                   downloadAdapter.notifyDataSetChanged();
                   tvEmptyDownloads.setVisibility(taskList.isEmpty() ? View.VISIBLE : View.GONE);
-              }
-
-              private void updateDownloadConfigButtons() {
-                  btnThreadConfig.setText("المسارات: " + ProxyHelper.getDefaultThreads(this));
-                  long limit = ProxyHelper.getSpeedLimitBytes(this);
-                  btnSpeedLimit.setText(limit <= 0 ? "السرعة: مفتوحة" : "الحد: " + (limit / 1024) + "K");
-                  btnWifiOnly.setText(ProxyHelper.isWifiOnly(this) ? "Wi-Fi فقط" : "كل الشبكات");
+                  if (tvDataConsumed != null) {
+                      tvDataConsumed.setText("استهلاك الجلسة: " + DownloadAdapter.formatSize(ProxyHelper.getAppSessionDataUsed()));
+                  }
               }
 
               private void showNewDownloadDialog(String prefillUrl, @Nullable String cookie, @Nullable String referer) {
@@ -3353,9 +3642,10 @@ jobs:
                   etName.setHint("اسم الملف (اختياري)");
                   layout.addView(etName);
 
+                  int currentMode = ProxyHelper.getSpeedMode(this);
                   final TextView tvSlider = new TextView(this);
                   int defThreads = ProxyHelper.getDefaultThreads(this);
-                  tvSlider.setText("عدد مسارات التسريع: " + defThreads + " مسار");
+                  tvSlider.setText("الوضع الموحد: " + ProxyHelper.getSpeedModeFullLabel(currentMode) + " (" + defThreads + " مسار)");
                   layout.addView(tvSlider);
 
                   final SeekBar seekThreads = new SeekBar(this);
@@ -3364,7 +3654,7 @@ jobs:
                   seekThreads.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                       @Override
                       public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                          tvSlider.setText("عدد مسارات التسريع: " + (progress + 1) + " مسار");
+                          tvSlider.setText("عدد المسارات: " + (progress + 1) + " مسار");
                       }
                       @Override public void onStartTrackingTouch(SeekBar seekBar) {}
                       @Override public void onStopTrackingTouch(SeekBar seekBar) {}
@@ -3372,7 +3662,7 @@ jobs:
                   layout.addView(seekThreads);
 
                   new AlertDialog.Builder(this)
-                          .setTitle("تحميل توربيني متعدد المسارات")
+                          .setTitle("تحميل متعدد المسارات")
                           .setView(layout)
                           .setPositiveButton("بدء التحميل الآن", (d, w) -> {
                               String url = etDlUrl.getText().toString().trim();
@@ -3393,7 +3683,7 @@ jobs:
                   etBatch.setHint("ألصق عدة روابط هنا (رابط في كل سطر)...");
                   etBatch.setMinLines(5);
                   new AlertDialog.Builder(this)
-                          .setTitle("استيراد وتحميل روابط متعددة دفعة واحدة")
+                          .setTitle("استيراد روابط متعددة دفعة واحدة")
                           .setView(etBatch)
                           .setPositiveButton("بدء تحميل الكل", (d, w) -> {
                               String[] lines = etBatch.getText().toString().split("\\r?\\n");
@@ -3492,6 +3782,7 @@ jobs:
                       registerReceiver(unifiedReceiver, filter);
                   }
                   updateVpnDashboardUI();
+                  updateSpeedModeUI();
                   refreshDownloadsList();
               }
 
@@ -3560,7 +3851,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.release_tag || format('nova-pro-{0}', github.run_number) }}
-          name: Nova Pro Super-App Build
+          name: Nova Pro Super-App v2.2.0
           files: output_apks/*.apk
           draft: false
           prerelease: false

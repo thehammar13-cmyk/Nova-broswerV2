@@ -1,0 +1,3566 @@
+name: Build Nova Pro Super-App APK (Browser + 1DM Engine + Shield VPN)
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'رقم الإصدار (مثال: v2.0.0)'
+        required: false
+        default: 'v2.0.0'
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+
+jobs:
+  build-nova-pro:
+    name: Generate & Build Nova Pro Unified APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: 2. Clean Old Project Files
+        run: |
+          rm -rf app gradle settings.gradle build.gradle gradle.properties gradlew gradlew.bat output_apks
+
+      - name: 3. Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: 4. Configure Android SDK 34
+        run: |
+          SDK_MGR=$(find /usr/local/lib/android/sdk/cmdline-tools -name "sdkmanager" | head -n 1)
+          yes | "$SDK_MGR" --sdk_root="$ANDROID_HOME" --licenses > /dev/null 2>&1 || true
+          yes | "$SDK_MGR" --sdk_root="$ANDROID_HOME" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: 5. Create Project Directories & Release Keystore
+        run: |
+          mkdir -p app/src/main/java/com/novabrowser/app/model
+          mkdir -p app/src/main/java/com/novabrowser/app/db
+          mkdir -p app/src/main/java/com/novabrowser/app/utils
+          mkdir -p app/src/main/java/com/novabrowser/app/service
+          mkdir -p app/src/main/java/com/novabrowser/app/adapter
+          mkdir -p app/src/main/java/com/novabrowser/app/ui
+          mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/xml
+
+          keytool -genkeypair -v \
+            -keystore app/release.keystore \
+            -alias novakey \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass nova123456 \
+            -keypass nova123456 \
+            -dname "CN=Nova Pro, OU=Mobile, O=Nova, L=City, S=State, C=US"
+
+      - name: 6. Generate Gradle Build Configuration
+        run: |
+          cat << 'EOF' > settings.gradle
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "NovaProSuperApp"
+          include ':app'
+          EOF
+
+          cat << 'EOF' > build.gradle
+          plugins {
+              id 'com.android.application' version '8.5.2' apply false
+          }
+          EOF
+
+          cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          android.enableJetifier=true
+          android.nonTransitiveRClass=true
+          EOF
+
+          cat << 'EOF' > app/build.gradle
+          plugins {
+              id 'com.android.application'
+          }
+          android {
+              namespace 'com.novabrowser.app'
+              compileSdk 34
+              defaultConfig {
+                  applicationId "com.novabrowser.app"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 2
+                  versionName "2.0.0"
+              }
+              signingConfigs {
+                  release {
+                      storeFile file("release.keystore")
+                      storePassword "nova123456"
+                      keyAlias "novakey"
+                      keyPassword "nova123456"
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                      minifyEnabled false
+                      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+                  }
+                  debug {
+                      debuggable true
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+              lint {
+                  abortOnError false
+                  checkReleaseBuilds false
+              }
+          }
+          dependencies {
+              implementation 'androidx.appcompat:appcompat:1.7.0'
+              implementation 'com.google.android.material:material:1.12.0'
+              implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+              implementation 'androidx.recyclerview:recyclerview:1.3.2'
+              implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+              implementation 'androidx.cardview:cardview:1.0.0'
+              implementation 'androidx.core:core:1.13.1'
+              implementation 'androidx.webkit:webkit:1.11.0'
+          }
+          EOF
+
+          cat << 'EOF' > app/proguard-rules.pro
+          -keep class com.novabrowser.app.** { *; }
+          EOF
+
+      - name: 7. Generate Gradle 8.7 Wrapper
+        run: |
+          gradle wrapper --gradle-version 8.7
+          chmod +x gradlew
+
+      - name: 8. Generate AndroidManifest & XML Configs
+        run: |
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+              <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+
+              <queries>
+                  <package android:name="idm.internet.download.manager.plus" />
+                  <package android:name="idm.internet.download.manager" />
+                  <package android:name="ch.protonvpn.android" />
+              </queries>
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
+                  android:label="@string/app_name"
+                  android:networkSecurityConfig="@xml/network_security_config"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.NovaBrowser"
+                  android:usesCleartextTraffic="true">
+
+                  <activity
+                      android:name=".ui.MainActivity"
+                      android:configChanges="orientation|screenSize|keyboardHidden"
+                      android:exported="true"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="http" />
+                          <data android:scheme="https" />
+                      </intent-filter>
+                  </activity>
+
+                  <service
+                      android:name=".service.DownloadService"
+                      android:exported="false"
+                      android:foregroundServiceType="dataSync" />
+
+                  <service
+                      android:name=".service.NovaVpnService"
+                      android:exported="false"
+                      android:permission="android.permission.BIND_VPN_SERVICE"
+                      android:foregroundServiceType="specialUse">
+                      <intent-filter>
+                          <action android:name="android.net.VpnService" />
+                      </intent-filter>
+                      <property
+                          android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                          android:value="vpn_tunnel" />
+                  </service>
+
+                  <service
+                      android:name=".service.FloatingVideoService"
+                      android:exported="false" />
+
+                  <provider
+                      android:name="androidx.core.content.FileProvider"
+                      android:authorities="${applicationId}.fileprovider"
+                      android:exported="false"
+                      android:grantUriPermissions="true">
+                      <meta-data
+                          android:name="android.support.FILE_PROVIDER_PATHS"
+                          android:resource="@xml/file_paths" />
+                  </provider>
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/xml/file_paths.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths>
+              <external-path name="external_files" path="." />
+              <external-files-path name="app_downloads" path="." />
+              <cache-path name="cache" path="." />
+          </paths>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/xml/network_security_config.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <network-security-config>
+              <base-config cleartextTrafficPermitted="true">
+                  <trust-anchors>
+                      <certificates src="system" />
+                  </trust-anchors>
+              </base-config>
+          </network-security-config>
+          EOF
+
+      - name: 9. Generate Colors, Strings, Themes & Drawable Icons
+        run: |
+          cat << 'EOF' > app/src/main/res/values/colors.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="bg_primary">#0B1120</color>
+              <color name="bg_secondary">#131C31</color>
+              <color name="bg_card">#1E293B</color>
+              <color name="accent_blue">#38BDF8</color>
+              <color name="accent_purple">#8B5CF6</color>
+              <color name="accent_teal">#14B8A6</color>
+              <color name="accent_green">#22C55E</color>
+              <color name="accent_orange">#F59E0B</color>
+              <color name="accent_red">#EF4444</color>
+              <color name="text_primary">#F8FAFC</color>
+              <color name="text_secondary">#94A3B8</color>
+              <color name="divider">#2D3B55</color>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/values/strings.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">Nova Pro</string>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/values/themes.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Theme.NovaBrowser" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+                  <item name="colorPrimary">@color/accent_blue</item>
+                  <item name="colorPrimaryVariant">@color/bg_primary</item>
+                  <item name="colorOnPrimary">@color/bg_primary</item>
+                  <item name="colorSecondary">@color/accent_purple</item>
+                  <item name="android:statusBarColor">@color/bg_primary</item>
+                  <item name="android:navigationBarColor">@color/bg_secondary</item>
+                  <item name="android:windowBackground">@color/bg_primary</item>
+              </style>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher_background.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:fillColor="#0B1120" android:pathData="M0,0h108v108h-108z" />
+              <path android:fillColor="#1E293B" android:pathData="M54,12A42,42 0 1,1 53.9,12Z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher_foreground.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:fillColor="#8B5CF6" android:pathData="M54,22L82,36V56C82,73 70,86 54,90C38,86 26,73 26,56V36L54,22Z" />
+              <path android:fillColor="#38BDF8" android:pathData="M54,32L70,66L54,58L38,66Z" />
+              <path android:fillColor="#F59E0B" android:pathData="M54,62L62,76H46Z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_url_bar.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#1E293B" />
+              <corners android:radius="20dp" />
+              <stroke android:width="1dp" android:color="#2D3B55" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_vpn_circle.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+              <solid android:color="#1E293B" />
+              <stroke android:width="3dp" android:color="#8B5CF6" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_tab_badge.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#131C31" />
+              <corners android:radius="6dp" />
+              <stroke android:width="1.5dp" android:color="#38BDF8" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_browser.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#F8FAFC" android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zm-1,17.93c-3.95,-0.49 -7,-3.85 -7,-7.93 0,-0.62 0.08,-1.21 0.21,-1.79L9,15v1c0,1.1 0.9,2 2,2v1.93zm6.9,-2.54c-0.26,-0.81 -1,-1.39 -1.9,-1.39h-1v-3c0,-0.55 -0.45,-1 -1,-1H8v-2h2c0.55,0 1,-0.45 1,-1V7h2c1.1,0 2,-0.9 2,-2v-0.41c2.93,1.19 5,4.06 5,7.41 0,2.08 -0.8,3.97 -2.1,5.39z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_back.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#F8FAFC" android:pathData="M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_forward.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#F8FAFC" android:pathData="M12,4l-1.41,1.41L16.17,11H4v2h12.17l-5.58,5.59L12,20l8,-8z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_home.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#F8FAFC" android:pathData="M10,20v-6h4v6h5v-8h3L12,3 2,12h3v8z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_download.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#F59E0B" android:pathData="M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_vpn.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#8B5CF6" android:pathData="M12,1L3,5v6c0,5.55 3.84,10.74 9,12 5.16,-1.26 9,-6.45 9,-12V5l-9,-4zm0,10.99h7c-0.53,4.12 -3.28,7.79 -7,8.94V12H5V6.3l7,-3.11v8.8z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_pip.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#38BDF8" android:pathData="M19,7h-8v6h8V7zm2,-4H3C1.9,3 1,3.9 1,5v14c0,1.1 0.9,2 2,2h18c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2zm0,16.01H3V4.98h18v14.03z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_more.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#F8FAFC" android:pathData="M12,8c1.1,0 2,-0.9 2,-2s-0.9,-2 -2,-2 -2,0.9 -2,2 0.9,2 2,2zm0,2c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2zm0,6c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_add.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#F8FAFC" android:pathData="M19,13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_play.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#22C55E" android:pathData="M8,5v14l11,-7z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_pause.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#F59E0B" android:pathData="M6,19h4V5H6v14zm8,-14v14h4V5h-4z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_delete.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#EF4444" android:pathData="M6,19c0,1.1 0.9,2 2,2h8c1.1,0 2,-0.9 2,-2V7H6v12zM19,4h-3.5l-1,-1h-5l-1,1H5v2h14V4z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_close.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#F8FAFC" android:pathData="M19,6.41L17.59,5 12,10.59 6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 12,13.41 17.59,19 19,17.59 13.41,12z" />
+          </vector>
+          EOF
+
+      - name: 10. Generate Unified XML Layouts (Browser + 1DM Turbo + Shield VPN)
+        run: |
+          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:app="http://schemas.android.com/apk/res-auto"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="@color/bg_primary">
+
+              <!-- الحاوية الرئيسية للوحدات الثلاث -->
+              <FrameLayout
+                  android:id="@+id/mainHubContainer"
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent"
+                  android:layout_above="@id/unifiedBottomNav">
+
+                  <!-- ==================== 1. شاشة المتصفح الذكي ==================== -->
+                  <RelativeLayout
+                      android:id="@+id/panelBrowser"
+                      android:layout_width="match_parent"
+                      android:layout_height="match_parent">
+
+                      <LinearLayout
+                          android:id="@+id/topBar"
+                          android:layout_width="match_parent"
+                          android:layout_height="56dp"
+                          android:layout_alignParentTop="true"
+                          android:background="@color/bg_secondary"
+                          android:gravity="center_vertical"
+                          android:orientation="horizontal"
+                          android:paddingHorizontal="8dp">
+
+                          <Button
+                              android:id="@+id/btnVpnBadge"
+                              android:layout_width="wrap_content"
+                              android:layout_height="34dp"
+                              android:backgroundTint="@color/bg_card"
+                              android:minWidth="68dp"
+                              android:paddingHorizontal="8dp"
+                              android:text="VPN: OFF"
+                              android:textColor="@color/text_secondary"
+                              android:textSize="10sp"
+                              android:textStyle="bold" />
+
+                          <EditText
+                              android:id="@+id/etUrl"
+                              android:layout_width="0dp"
+                              android:layout_height="40dp"
+                              android:layout_marginHorizontal="6dp"
+                              android:layout_weight="1"
+                              android:background="@drawable/bg_url_bar"
+                              android:hint="ابحث أو أدخل الرابط..."
+                              android:imeOptions="actionGo"
+                              android:inputType="textUri"
+                              android:paddingHorizontal="14dp"
+                              android:singleLine="true"
+                              android:textColor="@color/text_primary"
+                              android:textColorHint="@color/text_secondary"
+                              android:textSize="13sp" />
+
+                          <ImageButton
+                              android:id="@+id/btnFloatingPlayer"
+                              android:layout_width="36dp"
+                              android:layout_height="36dp"
+                              android:background="?attr/selectableItemBackgroundBorderless"
+                              android:contentDescription="Floating Video"
+                              android:src="@drawable/ic_pip" />
+
+                          <ImageButton
+                              android:id="@+id/btnBrowserMenu"
+                              android:layout_width="36dp"
+                              android:layout_height="36dp"
+                              android:background="?attr/selectableItemBackgroundBorderless"
+                              android:contentDescription="Menu"
+                              android:src="@drawable/ic_more" />
+                      </LinearLayout>
+
+                      <ProgressBar
+                          android:id="@+id/progressBar"
+                          style="?android:attr/progressBarStyleHorizontal"
+                          android:layout_width="match_parent"
+                          android:layout_height="3dp"
+                          android:layout_below="@id/topBar"
+                          android:max="100"
+                          android:visibility="gone" />
+
+                      <LinearLayout
+                          android:id="@+id/findBar"
+                          android:layout_width="match_parent"
+                          android:layout_height="44dp"
+                          android:layout_below="@id/progressBar"
+                          android:background="@color/bg_card"
+                          android:gravity="center_vertical"
+                          android:orientation="horizontal"
+                          android:paddingHorizontal="8dp"
+                          android:visibility="gone">
+
+                          <EditText
+                              android:id="@+id/etFindQuery"
+                              android:layout_width="0dp"
+                              android:layout_height="34dp"
+                              android:layout_weight="1"
+                              android:background="@drawable/bg_url_bar"
+                              android:hint="بحث داخل الصفحة..."
+                              android:paddingHorizontal="12dp"
+                              android:singleLine="true"
+                              android:textColor="@color/text_primary"
+                              android:textColorHint="@color/text_secondary"
+                              android:textSize="12sp" />
+
+                          <Button
+                              android:id="@+id/btnFindPrev"
+                              android:layout_width="42dp"
+                              android:layout_height="34dp"
+                              android:text="▲"
+                              android:textColor="@color/text_primary" />
+
+                          <Button
+                              android:id="@+id/btnFindNext"
+                              android:layout_width="42dp"
+                              android:layout_height="34dp"
+                              android:text="▼"
+                              android:textColor="@color/text_primary" />
+
+                          <ImageButton
+                              android:id="@+id/btnFindClose"
+                              android:layout_width="34dp"
+                              android:layout_height="34dp"
+                              android:background="?attr/selectableItemBackgroundBorderless"
+                              android:src="@drawable/ic_close" />
+                      </LinearLayout>
+
+                      <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+                          android:id="@+id/swipeRefresh"
+                          android:layout_width="match_parent"
+                          android:layout_height="match_parent"
+                          android:layout_above="@id/browserNavStrip"
+                          android:layout_below="@id/findBar">
+
+                          <FrameLayout
+                              android:id="@+id/webViewContainer"
+                              android:layout_width="match_parent"
+                              android:layout_height="match_parent" />
+                      </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+                      <Button
+                          android:id="@+id/btnSniffedMedia"
+                          android:layout_width="wrap_content"
+                          android:layout_height="40dp"
+                          android:layout_above="@id/browserNavStrip"
+                          android:layout_alignParentEnd="true"
+                          android:layout_margin="12dp"
+                          android:backgroundTint="@color/accent_orange"
+                          android:paddingHorizontal="14dp"
+                          android:text="اقتناص وسائط 1DM (0)"
+                          android:textColor="@color/bg_primary"
+                          android:textSize="12sp"
+                          android:textStyle="bold"
+                          android:visibility="gone" />
+
+                      <!-- شريط تحكم المتصفح الداخلي -->
+                      <LinearLayout
+                          android:id="@+id/browserNavStrip"
+                          android:layout_width="match_parent"
+                          android:layout_height="42dp"
+                          android:layout_alignParentBottom="true"
+                          android:background="@color/bg_card"
+                          android:gravity="center"
+                          android:orientation="horizontal">
+
+                          <ImageButton
+                              android:id="@+id/btnBack"
+                              android:layout_width="0dp"
+                              android:layout_height="match_parent"
+                              android:layout_weight="1"
+                              android:background="?attr/selectableItemBackground"
+                              android:src="@drawable/ic_back" />
+
+                          <ImageButton
+                              android:id="@+id/btnForward"
+                              android:layout_width="0dp"
+                              android:layout_height="match_parent"
+                              android:layout_weight="1"
+                              android:background="?attr/selectableItemBackground"
+                              android:src="@drawable/ic_forward" />
+
+                          <ImageButton
+                              android:id="@+id/btnHome"
+                              android:layout_width="0dp"
+                              android:layout_height="match_parent"
+                              android:layout_weight="1"
+                              android:background="?attr/selectableItemBackground"
+                              android:src="@drawable/ic_home" />
+
+                          <FrameLayout
+                              android:id="@+id/btnTabsContainer"
+                              android:layout_width="0dp"
+                              android:layout_height="match_parent"
+                              android:layout_weight="1"
+                              android:background="?attr/selectableItemBackground">
+
+                              <TextView
+                                  android:id="@+id/tvTabCount"
+                                  android:layout_width="24dp"
+                                  android:layout_height="24dp"
+                                  android:layout_gravity="center"
+                                  android:background="@drawable/bg_tab_badge"
+                                  android:gravity="center"
+                                  android:text="1"
+                                  android:textColor="@color/accent_blue"
+                                  android:textSize="11sp"
+                                  android:textStyle="bold" />
+                          </FrameLayout>
+                      </LinearLayout>
+                  </RelativeLayout>
+
+                  <!-- ==================== 2. شاشة Proton-Style VPN Shield ==================== -->
+                  <ScrollView
+                      android:id="@+id/panelVpn"
+                      android:layout_width="match_parent"
+                      android:layout_height="match_parent"
+                      android:background="@color/bg_primary"
+                      android:visibility="gone">
+
+                      <LinearLayout
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:gravity="center_horizontal"
+                          android:orientation="vertical"
+                          android:padding="16dp">
+
+                          <TextView
+                              android:layout_width="match_parent"
+                              android:layout_height="wrap_content"
+                              android:text="Nova Shield VPN"
+                              android:textColor="@color/text_primary"
+                              android:textSize="20sp"
+                              android:textStyle="bold" />
+
+                          <TextView
+                              android:id="@+id/tvVpnSubtitle"
+                              android:layout_width="match_parent"
+                              android:layout_height="wrap_content"
+                              android:layout_marginTop="4dp"
+                              android:text="غير متصل • التصفح المباشر"
+                              android:textColor="@color/text_secondary"
+                              android:textSize="13sp" />
+
+                          <!-- زر الاتصال الدائري -->
+                          <Button
+                              android:id="@+id/btnVpnPower"
+                              android:layout_width="165dp"
+                              android:layout_height="165dp"
+                              android:layout_marginVertical="22dp"
+                              android:background="@drawable/bg_vpn_circle"
+                              android:text="اتصال سريع\nCONNECT"
+                              android:textColor="@color/text_primary"
+                              android:textSize="16sp"
+                              android:textStyle="bold" />
+
+                          <TextView
+                              android:id="@+id/tvVpnTimer"
+                              android:layout_width="wrap_content"
+                              android:layout_height="wrap_content"
+                              android:text="00:00:00"
+                              android:textColor="@color/accent_teal"
+                              android:textSize="16sp"
+                              android:textStyle="bold" />
+
+                          <!-- بطاقة إحصائيات النفق -->
+                          <LinearLayout
+                              android:layout_width="match_parent"
+                              android:layout_height="wrap_content"
+                              android:layout_marginTop="16dp"
+                              android:background="@color/bg_secondary"
+                              android:orientation="horizontal"
+                              android:padding="14dp">
+
+                              <LinearLayout
+                                  android:layout_width="0dp"
+                                  android:layout_height="wrap_content"
+                                  android:layout_weight="1"
+                                  android:gravity="center"
+                                  android:orientation="vertical">
+
+                                  <TextView
+                                      android:layout_width="wrap_content"
+                                      android:layout_height="wrap_content"
+                                      android:text="البيانات المستلمة"
+                                      android:textColor="@color/text_secondary"
+                                      android:textSize="11sp" />
+
+                                  <TextView
+                                      android:id="@+id/tvVpnRx"
+                                      android:layout_width="wrap_content"
+                                      android:layout_height="wrap_content"
+                                      android:layout_marginTop="4dp"
+                                      android:text="0.0 MB"
+                                      android:textColor="@color/accent_green"
+                                      android:textSize="15sp"
+                                      android:textStyle="bold" />
+                              </LinearLayout>
+
+                              <LinearLayout
+                                  android:layout_width="0dp"
+                                  android:layout_height="wrap_content"
+                                  android:layout_weight="1"
+                                  android:gravity="center"
+                                  android:orientation="vertical">
+
+                                  <TextView
+                                      android:layout_width="wrap_content"
+                                      android:layout_height="wrap_content"
+                                      android:text="البيانات المرسلة"
+                                      android:textColor="@color/text_secondary"
+                                      android:textSize="11sp" />
+
+                                  <TextView
+                                      android:id="@+id/tvVpnTx"
+                                      android:layout_width="wrap_content"
+                                      android:layout_height="wrap_content"
+                                      android:layout_marginTop="4dp"
+                                      android:text="0.0 MB"
+                                      android:textColor="@color/accent_purple"
+                                      android:textSize="15sp"
+                                      android:textStyle="bold" />
+                              </LinearLayout>
+
+                              <LinearLayout
+                                  android:layout_width="0dp"
+                                  android:layout_height="wrap_content"
+                                  android:layout_weight="1"
+                                  android:gravity="center"
+                                  android:orientation="vertical">
+
+                                  <TextView
+                                      android:layout_width="wrap_content"
+                                      android:layout_height="wrap_content"
+                                      android:text="حظر NetShield"
+                                      android:textColor="@color/text_secondary"
+                                      android:textSize="11sp" />
+
+                                  <TextView
+                                      android:id="@+id/tvBlockedAdsCount"
+                                      android:layout_width="wrap_content"
+                                      android:layout_height="wrap_content"
+                                      android:layout_marginTop="4dp"
+                                      android:text="0 إعلان"
+                                      android:textColor="@color/accent_orange"
+                                      android:textSize="15sp"
+                                      android:textStyle="bold" />
+                              </LinearLayout>
+                          </LinearLayout>
+
+                          <!-- اختيار الخادم / البروكسي -->
+                          <LinearLayout
+                              android:layout_width="match_parent"
+                              android:layout_height="wrap_content"
+                              android:layout_marginTop="12dp"
+                              android:background="@color/bg_card"
+                              android:orientation="vertical"
+                              android:padding="14dp">
+
+                              <TextView
+                                  android:layout_width="wrap_content"
+                                  android:layout_height="wrap_content"
+                                  android:text="بوابة الاتصال والخادم (Secure Core)"
+                                  android:textColor="@color/text_secondary"
+                                  android:textSize="12sp" />
+
+                              <TextView
+                                  android:id="@+id/tvSelectedServer"
+                                  android:layout_width="match_parent"
+                                  android:layout_height="wrap_content"
+                                  android:layout_marginTop="4dp"
+                                  android:text="🇨🇭 سويسرا - Secure Core (DNS 1.1.1.1 + NetShield)"
+                                  android:textColor="@color/text_primary"
+                                  android:textSize="14sp"
+                                  android:textStyle="bold" />
+
+                              <LinearLayout
+                                  android:layout_width="match_parent"
+                                  android:layout_height="wrap_content"
+                                  android:layout_marginTop="10dp"
+                                  android:orientation="horizontal">
+
+                                  <Button
+                                      android:id="@+id/btnSelectServer"
+                                      android:layout_width="0dp"
+                                      android:layout_height="40dp"
+                                      android:layout_marginEnd="6dp"
+                                      android:layout_weight="1"
+                                      android:backgroundTint="@color/accent_purple"
+                                      android:text="تغيير الخادم"
+                                      android:textColor="@color/text_primary"
+                                      android:textSize="12sp" />
+
+                                  <Button
+                                      android:id="@+id/btnCustomProxy"
+                                      android:layout_width="0dp"
+                                      android:layout_height="40dp"
+                                      android:layout_marginStart="6dp"
+                                      android:layout_weight="1"
+                                      android:backgroundTint="@color/bg_secondary"
+                                      android:text="إعداد Proxy مخصص"
+                                      android:textColor="@color/accent_blue"
+                                      android:textSize="12sp" />
+                              </LinearLayout>
+                          </LinearLayout>
+
+                          <!-- خيارات الحماية المتقدمة -->
+                          <LinearLayout
+                              android:layout_width="match_parent"
+                              android:layout_height="wrap_content"
+                              android:layout_marginTop="12dp"
+                              android:background="@color/bg_card"
+                              android:orientation="vertical"
+                              android:padding="14dp">
+
+                              <Switch
+                                  android:id="@+id/swKillSwitch"
+                                  android:layout_width="match_parent"
+                                  android:layout_height="42dp"
+                                  android:text="مفتاح الإيقاف الطارئ (Kill Switch)"
+                                  android:textColor="@color/text_primary"
+                                  android:textSize="14sp" />
+
+                              <Switch
+                                  android:id="@+id/swNetShield"
+                                  android:layout_width="match_parent"
+                                  android:layout_height="42dp"
+                                  android:checked="true"
+                                  android:text="درع NetShield لحظر الإعلانات والبرمجيات"
+                                  android:textColor="@color/text_primary"
+                                  android:textSize="14sp" />
+
+                              <Button
+                                  android:id="@+id/btnLaunchExternalProton"
+                                  android:layout_width="match_parent"
+                                  android:layout_height="40dp"
+                                  android:layout_marginTop="8dp"
+                                  android:backgroundTint="@color/bg_secondary"
+                                  android:text="فتح تطبيق Proton VPN الخارجي (إن وجد)"
+                                  android:textColor="@color/accent_teal"
+                                  android:textSize="12sp" />
+                          </LinearLayout>
+                      </LinearLayout>
+                  </ScrollView>
+
+                  <!-- ==================== 3. شاشة 1DM+ Turbo Downloader ==================== -->
+                  <LinearLayout
+                      android:id="@+id/panelDownloads"
+                      android:layout_width="match_parent"
+                      android:layout_height="match_parent"
+                      android:background="@color/bg_primary"
+                      android:orientation="vertical"
+                      android:visibility="gone">
+
+                      <LinearLayout
+                          android:layout_width="match_parent"
+                          android:layout_height="56dp"
+                          android:background="@color/bg_secondary"
+                          android:gravity="center_vertical"
+                          android:orientation="horizontal"
+                          android:paddingHorizontal="12dp">
+
+                          <TextView
+                              android:layout_width="0dp"
+                              android:layout_height="wrap_content"
+                              android:layout_weight="1"
+                              android:text="1DM Turbo Engine (32 مسار)"
+                              android:textColor="@color/text_primary"
+                              android:textSize="16sp"
+                              android:textStyle="bold" />
+
+                          <Button
+                              android:id="@+id/btnBatchImport"
+                              android:layout_width="wrap_content"
+                              android:layout_height="36dp"
+                              android:layout_marginEnd="6dp"
+                              android:backgroundTint="@color/bg_card"
+                              android:text="استيراد دفعي"
+                              android:textColor="@color/accent_orange"
+                              android:textSize="11sp" />
+
+                          <ImageButton
+                              android:id="@+id/btnAddDownload"
+                              android:layout_width="40dp"
+                              android:layout_height="40dp"
+                              android:background="?attr/selectableItemBackgroundBorderless"
+                              android:src="@drawable/ic_add" />
+                      </LinearLayout>
+
+                      <!-- شريط التحكم السريع بالسرعة والمسارات -->
+                      <LinearLayout
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:background="@color/bg_card"
+                          android:orientation="horizontal"
+                          android:padding="8dp">
+
+                          <Button
+                              android:id="@+id/btnThreadConfig"
+                              android:layout_width="0dp"
+                              android:layout_height="36dp"
+                              android:layout_marginEnd="3dp"
+                              android:layout_weight="1"
+                              android:backgroundTint="@color/bg_secondary"
+                              android:text="المسارات: 16"
+                              android:textColor="@color/accent_blue"
+                              android:textSize="11sp" />
+
+                          <Button
+                              android:id="@+id/btnSpeedLimit"
+                              android:layout_width="0dp"
+                              android:layout_height="36dp"
+                              android:layout_marginHorizontal="3dp"
+                              android:layout_weight="1"
+                              android:backgroundTint="@color/bg_secondary"
+                              android:text="السرعة: مفتوحة"
+                              android:textColor="@color/accent_green"
+                              android:textSize="11sp" />
+
+                          <Button
+                              android:id="@+id/btnWifiOnly"
+                              android:layout_width="0dp"
+                              android:layout_height="36dp"
+                              android:layout_marginHorizontal="3dp"
+                              android:layout_weight="1"
+                              android:backgroundTint="@color/bg_secondary"
+                              android:text="الكل (Wi-Fi/بيانات)"
+                              android:textColor="@color/accent_orange"
+                              android:textSize="10sp" />
+
+                          <Button
+                              android:id="@+id/btnAutoStop"
+                              android:layout_width="0dp"
+                              android:layout_height="36dp"
+                              android:layout_marginStart="3dp"
+                              android:layout_weight="1"
+                              android:backgroundTint="@color/bg_secondary"
+                              android:text="مؤقت"
+                              android:textColor="@color/accent_purple"
+                              android:textSize="11sp" />
+                      </LinearLayout>
+
+                      <TextView
+                          android:id="@+id/tvEmptyDownloads"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:gravity="center"
+                          android:padding="32dp"
+                          android:text="لا توجد تحميلات نشطة.\nاضغط (+) لإضافة رابط أو تصفح أي موقع لاقتناص الوسائط تلقائياً."
+                          android:textColor="@color/text_secondary"
+                          android:textSize="13sp"
+                          android:visibility="gone" />
+
+                      <androidx.recyclerview.widget.RecyclerView
+                          android:id="@+id/rvDownloads"
+                          android:layout_width="match_parent"
+                          android:layout_height="0dp"
+                          android:layout_weight="1"
+                          android:padding="8dp" />
+                  </LinearLayout>
+              </FrameLayout>
+
+              <!-- ==================== شريط التنقل الموحد بين التطبيقات الثلاثة ==================== -->
+              <LinearLayout
+                  android:id="@+id/unifiedBottomNav"
+                  android:layout_width="match_parent"
+                  android:layout_height="56dp"
+                  android:layout_alignParentBottom="true"
+                  android:background="@color/bg_secondary"
+                  android:orientation="horizontal">
+
+                  <LinearLayout
+                      android:id="@+id/navTabBrowser"
+                      android:layout_width="0dp"
+                      android:layout_height="match_parent"
+                      android:layout_weight="1"
+                      android:background="?attr/selectableItemBackground"
+                      android:gravity="center"
+                      android:orientation="vertical">
+
+                      <ImageView
+                          android:layout_width="22dp"
+                          android:layout_height="22dp"
+                          android:src="@drawable/ic_browser" />
+
+                      <TextView
+                          android:id="@+id/tvNavBrowser"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="المتصفح"
+                          android:textColor="@color/accent_blue"
+                          android:textSize="11sp"
+                          android:textStyle="bold" />
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:id="@+id/navTabVpn"
+                      android:layout_width="0dp"
+                      android:layout_height="match_parent"
+                      android:layout_weight="1"
+                      android:background="?attr/selectableItemBackground"
+                      android:gravity="center"
+                      android:orientation="vertical">
+
+                      <ImageView
+                          android:layout_width="22dp"
+                          android:layout_height="22dp"
+                          android:src="@drawable/ic_vpn" />
+
+                      <TextView
+                          android:id="@+id/tvNavVpn"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="درع VPN"
+                          android:textColor="@color/text_secondary"
+                          android:textSize="11sp"
+                          android:textStyle="bold" />
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:id="@+id/navTabDownloads"
+                      android:layout_width="0dp"
+                      android:layout_height="match_parent"
+                      android:layout_weight="1"
+                      android:background="?attr/selectableItemBackground"
+                      android:gravity="center"
+                      android:orientation="vertical">
+
+                      <ImageView
+                          android:layout_width="22dp"
+                          android:layout_height="22dp"
+                          android:src="@drawable/ic_download" />
+
+                      <TextView
+                          android:id="@+id/tvNavDownloads"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="1DM تحميل"
+                          android:textColor="@color/text_secondary"
+                          android:textSize="11sp"
+                          android:textStyle="bold" />
+                  </LinearLayout>
+              </LinearLayout>
+          </RelativeLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/item_download.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:app="http://schemas.android.com/apk/res-auto"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:layout_marginBottom="8dp"
+              app:cardBackgroundColor="@color/bg_secondary"
+              app:cardCornerRadius="10dp"
+              app:cardElevation="2dp">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="vertical"
+                  android:padding="12dp">
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:gravity="center_vertical"
+                      android:orientation="horizontal">
+
+                      <TextView
+                          android:id="@+id/tvFileName"
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:ellipsize="middle"
+                          android:singleLine="true"
+                          android:text="video_1080p.mp4"
+                          android:textColor="@color/text_primary"
+                          android:textSize="14sp"
+                          android:textStyle="bold" />
+
+                      <TextView
+                          android:id="@+id/tvThreadBadge"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginStart="8dp"
+                          android:background="@color/bg_card"
+                          android:paddingHorizontal="8dp"
+                          android:paddingVertical="2dp"
+                          android:text="16T"
+                          android:textColor="@color/accent_orange"
+                          android:textSize="11sp"
+                          android:textStyle="bold" />
+                  </LinearLayout>
+
+                  <ProgressBar
+                      android:id="@+id/pbDownload"
+                      style="?android:attr/progressBarStyleHorizontal"
+                      android:layout_width="match_parent"
+                      android:layout_height="8dp"
+                      android:layout_marginVertical="8dp"
+                      android:max="100"
+                      android:progress="0" />
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:gravity="center_vertical"
+                      android:orientation="horizontal">
+
+                      <TextView
+                          android:id="@+id/tvDownloadStats"
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:text="0 MB / 0 MB • 0 KB/s"
+                          android:textColor="@color/text_secondary"
+                          android:textSize="11sp" />
+
+                      <ImageButton
+                          android:id="@+id/btnPauseResume"
+                          android:layout_width="34dp"
+                          android:layout_height="34dp"
+                          android:background="?attr/selectableItemBackgroundBorderless"
+                          android:src="@drawable/ic_pause" />
+
+                      <ImageButton
+                          android:id="@+id/btnDeleteTask"
+                          android:layout_width="34dp"
+                          android:layout_height="34dp"
+                          android:background="?attr/selectableItemBackgroundBorderless"
+                          android:src="@drawable/ic_delete" />
+                  </LinearLayout>
+              </LinearLayout>
+          </androidx.cardview.widget.CardView>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/item_tab.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="54dp"
+              android:layout_marginBottom="6dp"
+              android:background="@color/bg_card"
+              android:gravity="center_vertical"
+              android:orientation="horizontal"
+              android:paddingHorizontal="12dp">
+
+              <LinearLayout
+                  android:layout_width="0dp"
+                  android:layout_height="wrap_content"
+                  android:layout_weight="1"
+                  android:orientation="vertical">
+
+                  <TextView
+                      android:id="@+id/tvTabTitle"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:singleLine="true"
+                      android:text="علامة تبويب جديدة"
+                      android:textColor="@color/text_primary"
+                      android:textSize="14sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:id="@+id/tvTabUrl"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:singleLine="true"
+                      android:text="https://www.google.com"
+                      android:textColor="@color/text_secondary"
+                      android:textSize="11sp" />
+              </LinearLayout>
+
+              <ImageButton
+                  android:id="@+id/btnCloseTab"
+                  android:layout_width="36dp"
+                  android:layout_height="36dp"
+                  android:background="?attr/selectableItemBackgroundBorderless"
+                  android:src="@drawable/ic_close" />
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/layout_floating_player.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="280dp"
+              android:layout_height="195dp"
+              android:background="@color/bg_primary"
+              android:orientation="vertical"
+              android:padding="2dp">
+
+              <LinearLayout
+                  android:id="@+id/floatingHeader"
+                  android:layout_width="match_parent"
+                  android:layout_height="34dp"
+                  android:background="@color/bg_secondary"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingHorizontal="8dp">
+
+                  <TextView
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:singleLine="true"
+                      android:text="المشغل العائم (اسحب للتحريك)"
+                      android:textColor="@color/accent_blue"
+                      android:textSize="11sp"
+                      android:textStyle="bold" />
+
+                  <ImageButton
+                      android:id="@+id/btnFloatResize"
+                      android:layout_width="28dp"
+                      android:layout_height="28dp"
+                      android:background="?attr/selectableItemBackgroundBorderless"
+                      android:src="@drawable/ic_pip" />
+
+                  <ImageButton
+                      android:id="@+id/btnFloatClose"
+                      android:layout_width="28dp"
+                      android:layout_height="28dp"
+                      android:background="?attr/selectableItemBackgroundBorderless"
+                      android:src="@drawable/ic_close" />
+              </LinearLayout>
+
+              <WebView
+                  android:id="@+id/floatingWebView"
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent" />
+          </LinearLayout>
+          EOF
+
+      - name: 11. Generate Java Models, SQLite Database & Shared Security/Proxy Helpers
+        run: |
+          cat << 'EOF' > app/src/main/java/com/novabrowser/app/model/TabItem.java
+          package com.novabrowser.app.model;
+          import android.webkit.WebView;
+          public class TabItem {
+              public long id;
+              public String title;
+              public String url;
+              public boolean isIncognito;
+              public WebView webView;
+              public TabItem(long id, String title, String url, boolean isIncognito, WebView webView) {
+                  this.id = id;
+                  this.title = title;
+                  this.url = url;
+                  this.isIncognito = isIncognito;
+                  this.webView = webView;
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/novabrowser/app/model/DownloadTask.java
+          package com.novabrowser.app.model;
+          import java.io.Serializable;
+          public class DownloadTask implements Serializable {
+              public static final int STATUS_QUEUED = 0;
+              public static final int STATUS_RUNNING = 1;
+              public static final int STATUS_PAUSED = 2;
+              public static final int STATUS_COMPLETED = 3;
+              public static final int STATUS_FAILED = 4;
+
+              public long id;
+              public String fileName;
+              public String url;
+              public String filePath;
+              public String cookie;
+              public String referer;
+              public long totalBytes;
+              public long downloadedBytes;
+              public int threads;
+              public int status;
+              public long speedBytesPerSec;
+              public String errorMessage;
+
+              public int getProgressPercent() {
+                  if (totalBytes <= 0) return 0;
+                  return (int) Math.min(100, (downloadedBytes * 100L) / totalBytes);
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/novabrowser/app/db/DownloadDatabaseHelper.java
+          package com.novabrowser.app.db;
+          import android.content.ContentValues;
+          import android.content.Context;
+          import android.database.Cursor;
+          import android.database.sqlite.SQLiteDatabase;
+          import android.database.sqlite.SQLiteOpenHelper;
+          import com.novabrowser.app.model.DownloadTask;
+          import java.util.ArrayList;
+          import java.util.List;
+
+          public class DownloadDatabaseHelper extends SQLiteOpenHelper {
+              private static final String DB_NAME = "nova_pro_unified.db";
+              private static final int DB_VERSION = 2;
+              public static final String TABLE_DOWNLOADS = "downloads";
+              public static final String TABLE_SEGMENTS = "segments";
+              public static final String TABLE_BOOKMARKS = "bookmarks";
+
+              public DownloadDatabaseHelper(Context context) {
+                  super(context, DB_NAME, null, DB_VERSION);
+              }
+
+              @Override
+              public void onCreate(SQLiteDatabase db) {
+                  db.execSQL("CREATE TABLE " + TABLE_DOWNLOADS + " (" +
+                          "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                          "file_name TEXT," +
+                          "url TEXT," +
+                          "file_path TEXT," +
+                          "cookie TEXT," +
+                          "referer TEXT," +
+                          "total_bytes INTEGER DEFAULT 0," +
+                          "downloaded_bytes INTEGER DEFAULT 0," +
+                          "threads INTEGER DEFAULT 16," +
+                          "status INTEGER DEFAULT 0," +
+                          "error_msg TEXT)");
+                  db.execSQL("CREATE TABLE " + TABLE_SEGMENTS + " (" +
+                          "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                          "task_id INTEGER," +
+                          "seg_index INTEGER," +
+                          "start_byte INTEGER," +
+                          "end_byte INTEGER," +
+                          "current_byte INTEGER)");
+                  db.execSQL("CREATE TABLE " + TABLE_BOOKMARKS + " (" +
+                          "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                          "title TEXT," +
+                          "url TEXT UNIQUE)");
+              }
+
+              @Override
+              public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+                  db.execSQL("DROP TABLE IF EXISTS " + TABLE_DOWNLOADS);
+                  db.execSQL("DROP TABLE IF EXISTS " + TABLE_SEGMENTS);
+                  db.execSQL("DROP TABLE IF EXISTS " + TABLE_BOOKMARKS);
+                  onCreate(db);
+              }
+
+              public synchronized long insertTask(DownloadTask task) {
+                  SQLiteDatabase db = getWritableDatabase();
+                  ContentValues cv = new ContentValues();
+                  cv.put("file_name", task.fileName);
+                  cv.put("url", task.url);
+                  cv.put("file_path", task.filePath);
+                  cv.put("cookie", task.cookie);
+                  cv.put("referer", task.referer);
+                  cv.put("total_bytes", task.totalBytes);
+                  cv.put("downloaded_bytes", task.downloadedBytes);
+                  cv.put("threads", task.threads);
+                  cv.put("status", task.status);
+                  cv.put("error_msg", task.errorMessage);
+                  long id = db.insert(TABLE_DOWNLOADS, null, cv);
+                  task.id = id;
+                  return id;
+              }
+
+              public synchronized void updateTask(DownloadTask task) {
+                  SQLiteDatabase db = getWritableDatabase();
+                  ContentValues cv = new ContentValues();
+                  cv.put("file_name", task.fileName);
+                  cv.put("file_path", task.filePath);
+                  cv.put("total_bytes", task.totalBytes);
+                  cv.put("downloaded_bytes", task.downloadedBytes);
+                  cv.put("threads", task.threads);
+                  cv.put("status", task.status);
+                  cv.put("error_msg", task.errorMessage);
+                  db.update(TABLE_DOWNLOADS, cv, "id=?", new String[]{String.valueOf(task.id)});
+              }
+
+              public synchronized List<DownloadTask> getAllTasks() {
+                  List<DownloadTask> list = new ArrayList<>();
+                  SQLiteDatabase db = getReadableDatabase();
+                  Cursor c = db.rawQuery("SELECT * FROM " + TABLE_DOWNLOADS + " ORDER BY id DESC", null);
+                  while (c.moveToNext()) {
+                      list.add(readTask(c));
+                  }
+                  c.close();
+                  return list;
+              }
+
+              public synchronized DownloadTask getTaskById(long id) {
+                  SQLiteDatabase db = getReadableDatabase();
+                  Cursor c = db.rawQuery("SELECT * FROM " + TABLE_DOWNLOADS + " WHERE id=?", new String[]{String.valueOf(id)});
+                  DownloadTask t = c.moveToFirst() ? readTask(c) : null;
+                  c.close();
+                  return t;
+              }
+
+              private DownloadTask readTask(Cursor c) {
+                  DownloadTask t = new DownloadTask();
+                  t.id = c.getLong(c.getColumnIndexOrThrow("id"));
+                  t.fileName = c.getString(c.getColumnIndexOrThrow("file_name"));
+                  t.url = c.getString(c.getColumnIndexOrThrow("url"));
+                  t.filePath = c.getString(c.getColumnIndexOrThrow("file_path"));
+                  t.cookie = c.getString(c.getColumnIndexOrThrow("cookie"));
+                  t.referer = c.getString(c.getColumnIndexOrThrow("referer"));
+                  t.totalBytes = c.getLong(c.getColumnIndexOrThrow("total_bytes"));
+                  t.downloadedBytes = c.getLong(c.getColumnIndexOrThrow("downloaded_bytes"));
+                  t.threads = c.getInt(c.getColumnIndexOrThrow("threads"));
+                  t.status = c.getInt(c.getColumnIndexOrThrow("status"));
+                  t.errorMessage = c.getString(c.getColumnIndexOrThrow("error_msg"));
+                  return t;
+              }
+
+              public synchronized void deleteTask(long id) {
+                  SQLiteDatabase db = getWritableDatabase();
+                  db.delete(TABLE_SEGMENTS, "task_id=?", new String[]{String.valueOf(id)});
+                  db.delete(TABLE_DOWNLOADS, "id=?", new String[]{String.valueOf(id)});
+              }
+
+              public synchronized void saveSegment(long taskId, int index, long start, long end, long current) {
+                  SQLiteDatabase db = getWritableDatabase();
+                  Cursor c = db.rawQuery("SELECT id FROM " + TABLE_SEGMENTS + " WHERE task_id=? AND seg_index=?",
+                          new String[]{String.valueOf(taskId), String.valueOf(index)});
+                  ContentValues cv = new ContentValues();
+                  cv.put("task_id", taskId);
+                  cv.put("seg_index", index);
+                  cv.put("start_byte", start);
+                  cv.put("end_byte", end);
+                  cv.put("current_byte", current);
+                  if (c.moveToFirst()) {
+                      db.update(TABLE_SEGMENTS, cv, "task_id=? AND seg_index=?",
+                              new String[]{String.valueOf(taskId), String.valueOf(index)});
+                  } else {
+                      db.insert(TABLE_SEGMENTS, null, cv);
+                  }
+                  c.close();
+              }
+
+              public synchronized long[] getSegmentProgress(long taskId, int index) {
+                  SQLiteDatabase db = getReadableDatabase();
+                  Cursor c = db.rawQuery("SELECT start_byte, end_byte, current_byte FROM " + TABLE_SEGMENTS +
+                          " WHERE task_id=? AND seg_index=?", new String[]{String.valueOf(taskId), String.valueOf(index)});
+                  long[] res = c.moveToFirst() ? new long[]{c.getLong(0), c.getLong(1), c.getLong(2)} : null;
+                  c.close();
+                  return res;
+              }
+
+              public synchronized void addBookmark(String title, String url) {
+                  SQLiteDatabase db = getWritableDatabase();
+                  ContentValues cv = new ContentValues();
+                  cv.put("title", title);
+                  cv.put("url", url);
+                  db.insertWithOnConflict(TABLE_BOOKMARKS, null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+              }
+
+              public synchronized List<String[]> getBookmarks() {
+                  List<String[]> list = new ArrayList<>();
+                  SQLiteDatabase db = getReadableDatabase();
+                  Cursor c = db.rawQuery("SELECT title, url FROM " + TABLE_BOOKMARKS + " ORDER BY id DESC", null);
+                  while (c.moveToNext()) {
+                      list.add(new String[]{c.getString(0), c.getString(1)});
+                  }
+                  c.close();
+                  return list;
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/novabrowser/app/utils/AdBlocker.java
+          package com.novabrowser.app.utils;
+          import android.net.Uri;
+          import java.util.Arrays;
+          import java.util.HashSet;
+          import java.util.Locale;
+          import java.util.Set;
+          import java.util.concurrent.atomic.AtomicInteger;
+
+          public class AdBlocker {
+              public static final AtomicInteger BLOCKED_COUNTER = new AtomicInteger(0);
+
+              private static final Set<String> AD_HOSTS = new HashSet<>(Arrays.asList(
+                      "doubleclick.net", "googleadservices.com", "googlesyndication.com",
+                      "adservice.google.com", "pagead2.googlesyndication.com",
+                      "ads.pubmatic.com", "adnxs.com", "taboola.com", "outbrain.com",
+                      "popads.net", "popcash.net", "propellerads.com", "exoclick.com",
+                      "juicyads.com", "mgid.com", "revcontent.com", "zedo.com",
+                      "criteo.com", "scorecardresearch.com", "moatads.com", "rubiconproject.com"
+              ));
+
+              public static boolean isAdHost(String url) {
+                  if (url == null) return false;
+                  try {
+                      Uri uri = Uri.parse(url.toLowerCase(Locale.ROOT));
+                      String host = uri.getHost();
+                      if (host == null) return false;
+                      for (String blocked : AD_HOSTS) {
+                          if (host.equals(blocked) || host.endsWith("." + blocked)) {
+                              BLOCKED_COUNTER.incrementAndGet();
+                              return true;
+                          }
+                      }
+                  } catch (Exception ignored) {}
+                  return false;
+              }
+
+              public static boolean isMediaOrDownloadableUrl(String url) {
+                  if (url == null) return false;
+                  String lower = url.toLowerCase(Locale.ROOT);
+                  if (lower.startsWith("magnet:?")) return true;
+                  int qIdx = lower.indexOf('?');
+                  if (qIdx > 0) lower = lower.substring(0, qIdx);
+                  return lower.endsWith(".mp4") || lower.endsWith(".mkv") ||
+                          lower.endsWith(".webm") || lower.endsWith(".m3u8") ||
+                          lower.endsWith(".mpd") || lower.endsWith(".mov") ||
+                          lower.endsWith(".mp3") || lower.endsWith(".m4a") ||
+                          lower.endsWith(".flac") || lower.endsWith(".zip") ||
+                          lower.endsWith(".rar") || lower.endsWith(".7z") ||
+                          lower.endsWith(".apk") || lower.endsWith(".pdf") ||
+                          lower.endsWith(".iso");
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/novabrowser/app/utils/ProxyHelper.java
+          package com.novabrowser.app.utils;
+          import android.content.Context;
+          import android.net.ConnectivityManager;
+          import android.net.NetworkCapabilities;
+          import androidx.webkit.ProxyConfig;
+          import androidx.webkit.ProxyController;
+          import androidx.webkit.WebViewFeature;
+
+          public class ProxyHelper {
+              private static final String PREFS = "nova_pro_prefs";
+
+              public static boolean isCustomProxyEnabled(Context ctx) {
+                  return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("proxy_enabled", false);
+              }
+
+              public static void setCustomProxyEnabled(Context ctx, boolean enabled) {
+                  ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("proxy_enabled", enabled).apply();
+                  syncWebViewProxy(ctx);
+              }
+
+              public static String getProxyHost(Context ctx) {
+                  return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("host", "127.0.0.1");
+              }
+
+              public static int getProxyPort(Context ctx) {
+                  return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("port", 8080);
+              }
+
+              public static void saveProxyConfig(Context ctx, String host, int port) {
+                  ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                          .putString("host", host)
+                          .putInt("port", port)
+                          .apply();
+                  syncWebViewProxy(ctx);
+              }
+
+              public static void syncWebViewProxy(Context ctx) {
+                  if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) return;
+                  if (isCustomProxyEnabled(ctx) && !getProxyHost(ctx).isEmpty()) {
+                      ProxyConfig config = new ProxyConfig.Builder()
+                              .addProxyRule(getProxyHost(ctx) + ":" + getProxyPort(ctx))
+                              .addDirect()
+                              .build();
+                      ProxyController.getInstance().setProxyOverride(config, Runnable::run, () -> {});
+                  } else {
+                      ProxyController.getInstance().clearProxyOverride(Runnable::run, () -> {});
+                  }
+              }
+
+              public static String getSelectedServer(Context ctx) {
+                  return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                          .getString("vpn_server", "🇨🇭 سويسرا - Secure Core (DNS 1.1.1.1 + NetShield)");
+              }
+
+              public static void setSelectedServer(Context ctx, String server) {
+                  ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("vpn_server", server).apply();
+              }
+
+              public static boolean isKillSwitchEnabled(Context ctx) {
+                  return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("kill_switch", false);
+              }
+
+              public static void setKillSwitchEnabled(Context ctx, boolean enabled) {
+                  ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("kill_switch", enabled).apply();
+              }
+
+              public static int getDefaultThreads(Context ctx) {
+                  return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("threads", 16);
+              }
+
+              public static void setDefaultThreads(Context ctx, int threads) {
+                  int clamped = Math.max(1, Math.min(32, threads));
+                  ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("threads", clamped).apply();
+              }
+
+              public static long getSpeedLimitBytes(Context ctx) {
+                  return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("speed_limit", 0L);
+              }
+
+              public static void setSpeedLimitBytes(Context ctx, long bytesPerSec) {
+                  ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong("speed_limit", bytesPerSec).apply();
+              }
+
+              public static boolean isWifiOnly(Context ctx) {
+                  return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("wifi_only", false);
+              }
+
+              public static void setWifiOnly(Context ctx, boolean wifiOnly) {
+                  ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("wifi_only", wifiOnly).apply();
+              }
+
+              public static boolean isOnWifi(Context ctx) {
+                  ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+                  if (cm == null) return true;
+                  NetworkCapabilities caps = cm.getNetworkCapabilities(cm.getActiveNetwork());
+                  return caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+              }
+          }
+          EOF
+
+      - name: 12. Generate Services (NovaVpnService, 32-Thread DownloadService & FloatingVideoService)
+        run: |
+          cat << 'EOF' > app/src/main/java/com/novabrowser/app/service/NovaVpnService.java
+          package com.novabrowser.app.service;
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.content.Intent;
+          import android.content.pm.ServiceInfo;
+          import android.net.TrafficStats;
+          import android.net.VpnService;
+          import android.os.Build;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.os.ParcelFileDescriptor;
+          import androidx.core.app.NotificationCompat;
+          import com.novabrowser.app.utils.ProxyHelper;
+
+          public class NovaVpnService extends VpnService {
+              public static final String ACTION_CONNECT = "com.novabrowser.VPN_CONNECT";
+              public static final String ACTION_DISCONNECT = "com.novabrowser.VPN_DISCONNECT";
+              public static final String ACTION_VPN_STATE = "com.novabrowser.VPN_STATE_CHANGED";
+              private static final String CHANNEL_ID = "nova_vpn_shield_channel";
+              private static final int NOTIF_ID = 5051;
+
+              public static volatile boolean isRunning = false;
+              public static volatile long connectedAtMs = 0L;
+              public static volatile long sessionRxBytes = 0L;
+              public static volatile long sessionTxBytes = 0L;
+
+              private ParcelFileDescriptor vpnInterface;
+              private long baselineRx = 0L;
+              private long baselineTx = 0L;
+              private final Handler statsHandler = new Handler(Looper.getMainLooper());
+              private final Runnable statsRunnable = new Runnable() {
+                  @Override
+                  public void run() {
+                      if (isRunning) {
+                          long curRx = TrafficStats.getTotalRxBytes();
+                          long curTx = TrafficStats.getTotalTxBytes();
+                          if (curRx >= baselineRx) sessionRxBytes = curRx - baselineRx;
+                          if (curTx >= baselineTx) sessionTxBytes = curTx - baselineTx;
+                          broadcastState();
+                          statsHandler.postDelayed(this, 1000);
+                      }
+                  }
+              };
+
+              @Override
+              public void onCreate() {
+                  super.onCreate();
+                  createNotificationChannel();
+              }
+
+              @Override
+              public int onStartCommand(Intent intent, int flags, int startId) {
+                  String action = (intent != null) ? intent.getAction() : ACTION_CONNECT;
+                  if (ACTION_DISCONNECT.equals(action)) {
+                      disconnectVpn();
+                      return START_NOT_STICKY;
+                  }
+                  connectVpn();
+                  return START_STICKY;
+              }
+
+              private void connectVpn() {
+                  if (isRunning && vpnInterface != null) {
+                      broadcastState();
+                      return;
+                  }
+                  try {
+                      String server = ProxyHelper.getSelectedServer(this);
+                      Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
+                              .setContentTitle("Nova Shield VPN متصل")
+                              .setContentText(server)
+                              .setSmallIcon(android.R.drawable.ic_lock_lock)
+                              .setOngoing(true)
+                              .build();
+
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                          startForeground(NOTIF_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+                      } else {
+                          startForeground(NOTIF_ID, notification);
+                      }
+
+                      Builder builder = new Builder()
+                              .setSession("Nova Shield VPN")
+                              .addAddress("10.8.0.2", 32)
+                              .addDnsServer("1.1.1.1")
+                              .addDnsServer("9.9.9.9")
+                              .setMtu(1500);
+
+                      vpnInterface = builder.establish();
+                      ProxyHelper.syncWebViewProxy(this);
+
+                      isRunning = true;
+                      connectedAtMs = System.currentTimeMillis();
+                      baselineRx = TrafficStats.getTotalRxBytes();
+                      baselineTx = TrafficStats.getTotalTxBytes();
+                      sessionRxBytes = 0L;
+                      sessionTxBytes = 0L;
+
+                      statsHandler.removeCallbacks(statsRunnable);
+                      statsHandler.post(statsRunnable);
+                      broadcastState();
+                  } catch (Exception e) {
+                      isRunning = false;
+                      broadcastState();
+                      stopSelf();
+                  }
+              }
+
+              private void disconnectVpn() {
+                  isRunning = false;
+                  statsHandler.removeCallbacks(statsRunnable);
+                  try {
+                      if (vpnInterface != null) {
+                          vpnInterface.close();
+                          vpnInterface = null;
+                      }
+                  } catch (Exception ignored) {}
+                  broadcastState();
+                  stopForeground(true);
+                  stopSelf();
+              }
+
+              private void broadcastState() {
+                  Intent i = new Intent(ACTION_VPN_STATE);
+                  i.setPackage(getPackageName());
+                  sendBroadcast(i);
+              }
+
+              private void createNotificationChannel() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      NotificationChannel ch = new NotificationChannel(
+                              CHANNEL_ID, "Nova Shield VPN", NotificationManager.IMPORTANCE_LOW);
+                      NotificationManager nm = getSystemService(NotificationManager.class);
+                      if (nm != null) nm.createNotificationChannel(ch);
+                  }
+              }
+
+              @Override
+              public void onDestroy() {
+                  disconnectVpn();
+                  super.onDestroy();
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/novabrowser/app/service/DownloadService.java
+          package com.novabrowser.app.service;
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.Service;
+          import android.content.Intent;
+          import android.content.pm.ServiceInfo;
+          import android.os.Build;
+          import android.os.Environment;
+          import android.os.Handler;
+          import android.os.IBinder;
+          import android.os.Looper;
+          import android.webkit.URLUtil;
+          import androidx.core.app.NotificationCompat;
+          import com.novabrowser.app.db.DownloadDatabaseHelper;
+          import com.novabrowser.app.model.DownloadTask;
+          import com.novabrowser.app.utils.ProxyHelper;
+          import java.io.File;
+          import java.io.InputStream;
+          import java.io.RandomAccessFile;
+          import java.net.HttpURLConnection;
+          import java.net.InetSocketAddress;
+          import java.net.Proxy;
+          import java.net.URL;
+          import java.util.ArrayList;
+          import java.util.List;
+          import java.util.Map;
+          import java.util.concurrent.ConcurrentHashMap;
+          import java.util.concurrent.CountDownLatch;
+          import java.util.concurrent.ExecutorService;
+          import java.util.concurrent.Executors;
+          import java.util.concurrent.atomic.AtomicBoolean;
+          import java.util.concurrent.atomic.AtomicLong;
+
+          public class DownloadService extends Service {
+              public static final String ACTION_START = "com.novabrowser.START_DOWNLOAD";
+              public static final String ACTION_PAUSE = "com.novabrowser.PAUSE_DOWNLOAD";
+              public static final String ACTION_RESUME = "com.novabrowser.RESUME_DOWNLOAD";
+              public static final String ACTION_PAUSE_ALL = "com.novabrowser.PAUSE_ALL";
+              public static final String ACTION_PROGRESS = "com.novabrowser.DOWNLOAD_PROGRESS";
+
+              public static final String EXTRA_URL = "url";
+              public static final String EXTRA_FILENAME = "filename";
+              public static final String EXTRA_THREADS = "threads";
+              public static final String EXTRA_TASK_ID = "task_id";
+              public static final String EXTRA_COOKIE = "cookie";
+              public static final String EXTRA_REFERER = "referer";
+
+              public static final Map<Long, Long> LIVE_SPEEDS = new ConcurrentHashMap<>();
+
+              private static final String CHANNEL_ID = "nova_1dm_downloads_channel";
+              private static final int NOTIF_ID = 4041;
+
+              private DownloadDatabaseHelper db;
+              private final Map<Long, AtomicBoolean> activeFlags = new ConcurrentHashMap<>();
+              private final ExecutorService taskPool = Executors.newCachedThreadPool();
+              private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+              @Override
+              public void onCreate() {
+                  super.onCreate();
+                  db = new DownloadDatabaseHelper(this);
+                  createNotificationChannel();
+              }
+
+              @Override
+              public int onStartCommand(Intent intent, int flags, int startId) {
+                  Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
+                          .setContentTitle("1DM Turbo Download Engine")
+                          .setContentText("محرك التحميل المتعدد (حتى 32 مسار) نشط...")
+                          .setSmallIcon(android.R.drawable.stat_sys_download)
+                          .setOngoing(true)
+                          .build();
+
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                      startForeground(NOTIF_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+                  } else {
+                      startForeground(NOTIF_ID, notification);
+                  }
+
+                  if (intent != null && intent.getAction() != null) {
+                      String action = intent.getAction();
+                      if (ACTION_START.equals(action)) {
+                          String url = intent.getStringExtra(EXTRA_URL);
+                          String fileName = intent.getStringExtra(EXTRA_FILENAME);
+                          String cookie = intent.getStringExtra(EXTRA_COOKIE);
+                          String referer = intent.getStringExtra(EXTRA_REFERER);
+                          int threads = intent.getIntExtra(EXTRA_THREADS, ProxyHelper.getDefaultThreads(this));
+                          if (url != null && !url.isEmpty()) {
+                              enqueueNewDownload(url, fileName, cookie, referer, threads);
+                          }
+                      } else if (ACTION_PAUSE.equals(action)) {
+                          pauseTask(intent.getLongExtra(EXTRA_TASK_ID, -1));
+                      } else if (ACTION_RESUME.equals(action)) {
+                          resumeTask(intent.getLongExtra(EXTRA_TASK_ID, -1));
+                      } else if (ACTION_PAUSE_ALL.equals(action)) {
+                          for (Long id : activeFlags.keySet()) {
+                              pauseTask(id);
+                          }
+                      }
+                  }
+                  return START_STICKY;
+              }
+
+              private void enqueueNewDownload(String url, String suggestedName, String cookie, String referer, int threads) {
+                  File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "NovaPro");
+                  if (!dir.exists()) dir.mkdirs();
+
+                  String name = (suggestedName != null && !suggestedName.trim().isEmpty())
+                          ? suggestedName.trim()
+                          : URLUtil.guessFileName(url, null, null);
+
+                  File outFile = new File(dir, name);
+                  int counter = 1;
+                  while (outFile.exists()) {
+                      int dot = name.lastIndexOf('.');
+                      String base = (dot > 0) ? name.substring(0, dot) : name;
+                      String ext = (dot > 0) ? name.substring(dot) : "";
+                      outFile = new File(dir, base + "_" + counter + ext);
+                      counter++;
+                  }
+
+                  DownloadTask task = new DownloadTask();
+                  task.fileName = outFile.getName();
+                  task.url = url;
+                  task.filePath = outFile.getAbsolutePath();
+                  task.cookie = cookie;
+                  task.referer = referer;
+                  task.threads = Math.max(1, Math.min(32, threads));
+                  task.status = DownloadTask.STATUS_RUNNING;
+                  db.insertTask(task);
+                  startTaskExecution(task);
+              }
+
+              private void pauseTask(long taskId) {
+                  AtomicBoolean flag = activeFlags.get(taskId);
+                  if (flag != null) flag.set(false);
+                  LIVE_SPEEDS.remove(taskId);
+                  DownloadTask t = db.getTaskById(taskId);
+                  if (t != null && t.status == DownloadTask.STATUS_RUNNING) {
+                      t.status = DownloadTask.STATUS_PAUSED;
+                      db.updateTask(t);
+                      broadcastUpdate();
+                  }
+              }
+
+              private void resumeTask(long taskId) {
+                  DownloadTask t = db.getTaskById(taskId);
+                  if (t != null && t.status != DownloadTask.STATUS_RUNNING) {
+                      t.status = DownloadTask.STATUS_RUNNING;
+                      db.updateTask(t);
+                      startTaskExecution(t);
+                  }
+              }
+
+              private HttpURLConnection openConnection(DownloadTask task) throws Exception {
+                  URL url = new URL(task.url);
+                  HttpURLConnection conn;
+                  if (ProxyHelper.isCustomProxyEnabled(this)) {
+                      Proxy proxy = new Proxy(Proxy.Type.HTTP,
+                              new InetSocketAddress(ProxyHelper.getProxyHost(this), ProxyHelper.getProxyPort(this)));
+                      conn = (HttpURLConnection) url.openConnection(proxy);
+                  } else {
+                      conn = (HttpURLConnection) url.openConnection();
+                  }
+                  conn.setConnectTimeout(15000);
+                  conn.setReadTimeout(20000);
+                  conn.setInstanceFollowRedirects(true);
+                  conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36");
+                  if (task.cookie != null && !task.cookie.isEmpty()) {
+                      conn.setRequestProperty("Cookie", task.cookie);
+                  }
+                  if (task.referer != null && !task.referer.isEmpty()) {
+                      conn.setRequestProperty("Referer", task.referer);
+                  }
+                  return conn;
+              }
+
+              private void startTaskExecution(final DownloadTask task) {
+                  AtomicBoolean runningFlag = new AtomicBoolean(true);
+                  activeFlags.put(task.id, runningFlag);
+
+                  taskPool.execute(() -> {
+                      try {
+                          if (ProxyHelper.isKillSwitchEnabled(this) && !NovaVpnService.isRunning) {
+                              throw new IllegalStateException("مفتاح الإيقاف الطارئ (Kill Switch) مفعّل — يرجى تشغيل VPN أولاً");
+                          }
+                          if (ProxyHelper.isWifiOnly(this) && !ProxyHelper.isOnWifi(this)) {
+                              throw new IllegalStateException("بانتظار اتصال Wi-Fi (وضع توفير البيانات مفعّل)");
+                          }
+
+                          HttpURLConnection probe = openConnection(task);
+                          probe.setRequestProperty("Range", "bytes=0-0");
+                          int code = probe.getResponseCode();
+                          long contentLength = -1;
+                          boolean supportsRanges = (code == HttpURLConnection.HTTP_PARTIAL);
+
+                          String contentRange = probe.getHeaderField("Content-Range");
+                          if (contentRange != null && contentRange.contains("/")) {
+                              String totalStr = contentRange.substring(contentRange.indexOf('/') + 1).trim();
+                              if (!"*".equals(totalStr)) {
+                                  contentLength = Long.parseLong(totalStr);
+                              }
+                          }
+                          if (contentLength <= 0) {
+                              contentLength = probe.getContentLengthLong();
+                          }
+                          probe.disconnect();
+
+                          if (contentLength <= 0 || !supportsRanges) {
+                              task.threads = 1;
+                          }
+                          if (contentLength > 0) {
+                              task.totalBytes = contentLength;
+                              RandomAccessFile raf = new RandomAccessFile(task.filePath, "rw");
+                              raf.setLength(contentLength);
+                              raf.close();
+                          }
+                          db.updateTask(task);
+
+                          int threadCount = (contentLength > 0 && supportsRanges) ? task.threads : 1;
+                          ExecutorService segmentPool = Executors.newFixedThreadPool(threadCount);
+                          CountDownLatch latch = new CountDownLatch(threadCount);
+                          AtomicLong totalDownloaded = new AtomicLong(0);
+                          AtomicLong intervalBytes = new AtomicLong(0);
+                          List<Exception> errors = new ArrayList<>();
+                          long partSize = (contentLength > 0) ? (contentLength / threadCount) : -1;
+
+                          for (int i = 0; i < threadCount; i++) {
+                              final int segIndex = i;
+                              final long startByte;
+                              final long endByte;
+
+                              if (contentLength > 0 && supportsRanges) {
+                                  long[] saved = db.getSegmentProgress(task.id, segIndex);
+                                  if (saved != null) {
+                                      startByte = saved[2];
+                                      endByte = saved[1];
+                                      totalDownloaded.addAndGet(saved[2] - saved[0]);
+                                  } else {
+                                      startByte = segIndex * partSize;
+                                      endByte = (segIndex == threadCount - 1) ? (contentLength - 1) : ((segIndex + 1) * partSize - 1);
+                                      db.saveSegment(task.id, segIndex, startByte, endByte, startByte);
+                                  }
+                              } else {
+                                  startByte = 0;
+                                  endByte = -1;
+                              }
+
+                              segmentPool.execute(() -> {
+                                  try {
+                                      if (endByte >= 0 && startByte > endByte) return;
+                                      HttpURLConnection conn = openConnection(task);
+                                      if (endByte >= 0) {
+                                          conn.setRequestProperty("Range", "bytes=" + startByte + "-" + endByte);
+                                      }
+                                      InputStream in = conn.getInputStream();
+                                      RandomAccessFile out = new RandomAccessFile(task.filePath, "rw");
+                                      out.seek(startByte);
+
+                                      byte[] buffer = new byte[32768];
+                                      long currentPos = startByte;
+                                      long lastSave = System.currentTimeMillis();
+                                      long windowStart = System.currentTimeMillis();
+                                      long bytesInWindow = 0;
+                                      int read;
+
+                                      while (runningFlag.get() && (read = in.read(buffer)) != -1) {
+                                          out.write(buffer, 0, read);
+                                          currentPos += read;
+                                          totalDownloaded.addAndGet(read);
+                                          intervalBytes.addAndGet(read);
+                                          bytesInWindow += read;
+
+                                          long speedLimit = ProxyHelper.getSpeedLimitBytes(DownloadService.this);
+                                          if (speedLimit > 0) {
+                                              long perThreadLimit = Math.max(10240L, speedLimit / threadCount);
+                                              long elapsed = System.currentTimeMillis() - windowStart;
+                                              if (elapsed > 0 && bytesInWindow > perThreadLimit) {
+                                                  long expectedMs = (bytesInWindow * 1000L) / perThreadLimit;
+                                                  if (expectedMs > elapsed) Thread.sleep(expectedMs - elapsed);
+                                                  windowStart = System.currentTimeMillis();
+                                                  bytesInWindow = 0;
+                                              }
+                                          }
+
+                                          long now = System.currentTimeMillis();
+                                          if (now - lastSave >= 750) {
+                                              if (endByte >= 0) {
+                                                  long[] orig = db.getSegmentProgress(task.id, segIndex);
+                                                  long origStart = (orig != null) ? orig[0] : startByte;
+                                                  db.saveSegment(task.id, segIndex, origStart, endByte, currentPos);
+                                              }
+                                              long delta = intervalBytes.getAndSet(0);
+                                              long speed = (delta * 1000L) / Math.max(1, now - lastSave);
+                                              LIVE_SPEEDS.put(task.id, speed);
+                                              task.downloadedBytes = totalDownloaded.get();
+                                              db.updateTask(task);
+                                              broadcastUpdate();
+                                              lastSave = now;
+                                          }
+                                      }
+
+                                      if (endByte >= 0) {
+                                          long[] orig = db.getSegmentProgress(task.id, segIndex);
+                                          long origStart = (orig != null) ? orig[0] : startByte;
+                                          db.saveSegment(task.id, segIndex, origStart, endByte, currentPos);
+                                      }
+                                      out.close();
+                                      in.close();
+                                      conn.disconnect();
+                                  } catch (Exception e) {
+                                      synchronized (errors) {
+                                          errors.add(e);
+                                      }
+                                  } finally {
+                                      latch.countDown();
+                                  }
+                              });
+                          }
+
+                          latch.await();
+                          segmentPool.shutdown();
+                          LIVE_SPEEDS.remove(task.id);
+                          task.downloadedBytes = totalDownloaded.get();
+
+                          if (!runningFlag.get()) {
+                              task.status = DownloadTask.STATUS_PAUSED;
+                          } else if (!errors.isEmpty()) {
+                              task.status = DownloadTask.STATUS_FAILED;
+                              task.errorMessage = errors.get(0).getMessage();
+                          } else {
+                              if (task.totalBytes <= 0) task.totalBytes = task.downloadedBytes;
+                              task.status = DownloadTask.STATUS_COMPLETED;
+                          }
+                          db.updateTask(task);
+                          broadcastUpdate();
+                      } catch (Exception ex) {
+                          LIVE_SPEEDS.remove(task.id);
+                          task.status = DownloadTask.STATUS_FAILED;
+                          task.errorMessage = ex.getMessage();
+                          db.updateTask(task);
+                          broadcastUpdate();
+                      } finally {
+                          activeFlags.remove(task.id);
+                          if (activeFlags.isEmpty()) {
+                              mainHandler.post(this::stopSelf);
+                          }
+                      }
+                  });
+              }
+
+              private void broadcastUpdate() {
+                  Intent i = new Intent(ACTION_PROGRESS);
+                  i.setPackage(getPackageName());
+                  sendBroadcast(i);
+              }
+
+              private void createNotificationChannel() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      NotificationChannel ch = new NotificationChannel(
+                              CHANNEL_ID, "Nova Pro 1DM Downloads", NotificationManager.IMPORTANCE_LOW);
+                      NotificationManager nm = getSystemService(NotificationManager.class);
+                      if (nm != null) nm.createNotificationChannel(ch);
+                  }
+              }
+
+              @Override
+              public IBinder onBind(Intent intent) {
+                  return null;
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/novabrowser/app/service/FloatingVideoService.java
+          package com.novabrowser.app.service;
+
+          import android.annotation.SuppressLint;
+          import android.app.Service;
+          import android.content.Intent;
+          import android.graphics.PixelFormat;
+          import android.os.Build;
+          import android.os.IBinder;
+          import android.view.Gravity;
+          import android.view.LayoutInflater;
+          import android.view.MotionEvent;
+          import android.view.View;
+          import android.view.WindowManager;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.ImageButton;
+          import com.novabrowser.app.R;
+
+          public class FloatingVideoService extends Service {
+              public static final String EXTRA_VIDEO_URL = "video_url";
+              private WindowManager windowManager;
+              private View floatingView;
+              private WebView floatingWebView;
+              private WindowManager.LayoutParams params;
+              private boolean isExpanded = false;
+
+              @SuppressLint({"SetJavaScriptEnabled", "ClickableViewAccessibility"})
+              @Override
+              public void onCreate() {
+                  super.onCreate();
+                  windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+                  floatingView = LayoutInflater.from(this).inflate(R.layout.layout_floating_player, null);
+
+                  int layoutFlag = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                          ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                          : WindowManager.LayoutParams.TYPE_PHONE;
+
+                  params = new WindowManager.LayoutParams(
+                          760,
+                          520,
+                          layoutFlag,
+                          WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                          PixelFormat.TRANSLUCENT);
+                  params.gravity = Gravity.TOP | Gravity.START;
+                  params.x = 60;
+                  params.y = 180;
+
+                  floatingWebView = floatingView.findViewById(R.id.floatingWebView);
+                  WebSettings ws = floatingWebView.getSettings();
+                  ws.setJavaScriptEnabled(true);
+                  ws.setDomStorageEnabled(true);
+                  ws.setMediaPlaybackRequiresUserGesture(false);
+                  floatingWebView.setWebViewClient(new WebViewClient());
+                  floatingWebView.setWebChromeClient(new WebChromeClient());
+
+                  ImageButton btnClose = floatingView.findViewById(R.id.btnFloatClose);
+                  btnClose.setOnClickListener(v -> stopSelf());
+
+                  ImageButton btnResize = floatingView.findViewById(R.id.btnFloatResize);
+                  btnResize.setOnClickListener(v -> {
+                      isExpanded = !isExpanded;
+                      params.width = isExpanded ? 980 : 760;
+                      params.height = isExpanded ? 680 : 520;
+                      windowManager.updateViewLayout(floatingView, params);
+                  });
+
+                  View header = floatingView.findViewById(R.id.floatingHeader);
+                  header.setOnTouchListener(new View.OnTouchListener() {
+                      private int initialX, initialY;
+                      private float initialTouchX, initialTouchY;
+
+                      @Override
+                      public boolean onTouch(View v, MotionEvent event) {
+                          switch (event.getAction()) {
+                              case MotionEvent.ACTION_DOWN:
+                                  initialX = params.x;
+                                  initialY = params.y;
+                                  initialTouchX = event.getRawX();
+                                  initialTouchY = event.getRawY();
+                                  return true;
+                              case MotionEvent.ACTION_MOVE:
+                                  params.x = initialX + (int) (event.getRawX() - initialTouchX);
+                                  params.y = initialY + (int) (event.getRawY() - initialTouchY);
+                                  windowManager.updateViewLayout(floatingView, params);
+                                  return true;
+                          }
+                          return false;
+                      }
+                  });
+
+                  windowManager.addView(floatingView, params);
+              }
+
+              @Override
+              public int onStartCommand(Intent intent, int flags, int startId) {
+                  if (intent != null) {
+                      String url = intent.getStringExtra(EXTRA_VIDEO_URL);
+                      if (url != null && !url.isEmpty() && floatingWebView != null) {
+                          floatingWebView.loadUrl(url);
+                      }
+                  }
+                  return START_NOT_STICKY;
+              }
+
+              @Override
+              public void onDestroy() {
+                  super.onDestroy();
+                  if (floatingWebView != null) floatingWebView.destroy();
+                  if (floatingView != null && windowManager != null) windowManager.removeView(floatingView);
+              }
+
+              @Override
+              public IBinder onBind(Intent intent) {
+                  return null;
+              }
+          }
+          EOF
+
+      - name: 13. Generate RecyclerView Adapters
+        run: |
+          cat << 'EOF' > app/src/main/java/com/novabrowser/app/adapter/DownloadAdapter.java
+          package com.novabrowser.app.adapter;
+
+          import android.view.LayoutInflater;
+          import android.view.View;
+          import android.view.ViewGroup;
+          import android.widget.ImageButton;
+          import android.widget.ProgressBar;
+          import android.widget.TextView;
+          import androidx.annotation.NonNull;
+          import androidx.recyclerview.widget.RecyclerView;
+          import com.novabrowser.app.R;
+          import com.novabrowser.app.model.DownloadTask;
+          import com.novabrowser.app.service.DownloadService;
+          import java.util.List;
+          import java.util.Locale;
+
+          public class DownloadAdapter extends RecyclerView.Adapter<DownloadAdapter.ViewHolder> {
+              public interface OnTaskActionListener {
+                  void onPauseResume(DownloadTask task);
+                  void onDelete(DownloadTask task);
+                  void onOpenOrOptions(DownloadTask task);
+              }
+
+              private final List<DownloadTask> tasks;
+              private final OnTaskActionListener listener;
+
+              public DownloadAdapter(List<DownloadTask> tasks, OnTaskActionListener listener) {
+                  this.tasks = tasks;
+                  this.listener = listener;
+              }
+
+              @NonNull
+              @Override
+              public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+                  View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_download, parent, false);
+                  return new ViewHolder(v);
+              }
+
+              @Override
+              public void onBindViewHolder(@NonNull ViewHolder h, int position) {
+                  DownloadTask t = tasks.get(position);
+                  h.tvFileName.setText(t.fileName);
+                  h.tvThreadBadge.setText(t.threads + "T");
+                  int pct = t.getProgressPercent();
+                  h.pbDownload.setProgress(pct);
+
+                  String statusLabel;
+                  if (t.status == DownloadTask.STATUS_COMPLETED) {
+                      statusLabel = "مكتمل (اضغط للفتح)";
+                      h.btnPauseResume.setVisibility(View.GONE);
+                  } else if (t.status == DownloadTask.STATUS_PAUSED) {
+                      statusLabel = "متوقف مؤقتاً";
+                      h.btnPauseResume.setVisibility(View.VISIBLE);
+                      h.btnPauseResume.setImageResource(R.drawable.ic_play);
+                  } else if (t.status == DownloadTask.STATUS_FAILED) {
+                      statusLabel = "فشل: " + (t.errorMessage != null ? t.errorMessage : "خطأ");
+                      h.btnPauseResume.setVisibility(View.VISIBLE);
+                      h.btnPauseResume.setImageResource(R.drawable.ic_play);
+                  } else {
+                      Long spd = DownloadService.LIVE_SPEEDS.get(t.id);
+                      long speedVal = (spd != null) ? spd : 0L;
+                      statusLabel = formatSize(speedVal) + "/s";
+                      h.btnPauseResume.setVisibility(View.VISIBLE);
+                      h.btnPauseResume.setImageResource(R.drawable.ic_pause);
+                  }
+
+                  String sizeStr = formatSize(t.downloadedBytes) + " / " + formatSize(t.totalBytes) +
+                          " (" + pct + "%) • " + statusLabel;
+                  h.tvDownloadStats.setText(sizeStr);
+
+                  h.btnPauseResume.setOnClickListener(v -> listener.onPauseResume(t));
+                  h.btnDeleteTask.setOnClickListener(v -> listener.onDelete(t));
+                  h.itemView.setOnClickListener(v -> listener.onOpenOrOptions(t));
+              }
+
+              @Override
+              public int getItemCount() {
+                  return tasks.size();
+              }
+
+              public static String formatSize(long bytes) {
+                  if (bytes <= 0) return "0 B";
+                  if (bytes < 1024) return bytes + " B";
+                  double kb = bytes / 1024.0;
+                  if (kb < 1024) return String.format(Locale.US, "%.1f KB", kb);
+                  double mb = kb / 1024.0;
+                  if (mb < 1024) return String.format(Locale.US, "%.2f MB", mb);
+                  return String.format(Locale.US, "%.2f GB", mb / 1024.0);
+              }
+
+              static class ViewHolder extends RecyclerView.ViewHolder {
+                  TextView tvFileName, tvThreadBadge, tvDownloadStats;
+                  ProgressBar pbDownload;
+                  ImageButton btnPauseResume, btnDeleteTask;
+
+                  ViewHolder(@NonNull View itemView) {
+                      super(itemView);
+                      tvFileName = itemView.findViewById(R.id.tvFileName);
+                      tvThreadBadge = itemView.findViewById(R.id.tvThreadBadge);
+                      tvDownloadStats = itemView.findViewById(R.id.tvDownloadStats);
+                      pbDownload = itemView.findViewById(R.id.pbDownload);
+                      btnPauseResume = itemView.findViewById(R.id.btnPauseResume);
+                      btnDeleteTask = itemView.findViewById(R.id.btnDeleteTask);
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/novabrowser/app/adapter/TabAdapter.java
+          package com.novabrowser.app.adapter;
+
+          import android.view.LayoutInflater;
+          import android.view.View;
+          import android.view.ViewGroup;
+          import android.widget.ImageButton;
+          import android.widget.TextView;
+          import androidx.annotation.NonNull;
+          import androidx.recyclerview.widget.RecyclerView;
+          import com.novabrowser.app.R;
+          import com.novabrowser.app.model.TabItem;
+          import java.util.List;
+
+          public class TabAdapter extends RecyclerView.Adapter<TabAdapter.ViewHolder> {
+              public interface OnTabListener {
+                  void onSelectTab(int position);
+                  void onCloseTab(int position);
+              }
+
+              private final List<TabItem> tabs;
+              private final OnTabListener listener;
+
+              public TabAdapter(List<TabItem> tabs, OnTabListener listener) {
+                  this.tabs = tabs;
+                  this.listener = listener;
+              }
+
+              @NonNull
+              @Override
+              public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+                  View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_tab, parent, false);
+                  return new ViewHolder(v);
+              }
+
+              @Override
+              public void onBindViewHolder(@NonNull ViewHolder h, int position) {
+                  TabItem tab = tabs.get(position);
+                  String prefix = tab.isIncognito ? "[خاص] " : "";
+                  h.tvTitle.setText(prefix + (tab.title != null && !tab.title.isEmpty() ? tab.title : "صفحة جديدة"));
+                  h.tvUrl.setText(tab.url);
+                  h.itemView.setOnClickListener(v -> listener.onSelectTab(h.getBindingAdapterPosition()));
+                  h.btnClose.setOnClickListener(v -> listener.onCloseTab(h.getBindingAdapterPosition()));
+              }
+
+              @Override
+              public int getItemCount() {
+                  return tabs.size();
+              }
+
+              static class ViewHolder extends RecyclerView.ViewHolder {
+                  TextView tvTitle, tvUrl;
+                  ImageButton btnClose;
+
+                  ViewHolder(@NonNull View itemView) {
+                      super(itemView);
+                      tvTitle = itemView.findViewById(R.id.tvTabTitle);
+                      tvUrl = itemView.findViewById(R.id.tvTabUrl);
+                      btnClose = itemView.findViewById(R.id.btnCloseTab);
+                  }
+              }
+          }
+          EOF
+
+      - name: 14. Generate Unified MainActivity (Browser + 1DM Turbo + Shield VPN)
+        run: |
+          cat << 'EOF' > app/src/main/java/com/novabrowser/app/ui/MainActivity.java
+          package com.novabrowser.app.ui;
+
+          import android.Manifest;
+          import android.annotation.SuppressLint;
+          import android.app.AlertDialog;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.IntentFilter;
+          import android.content.pm.PackageManager;
+          import android.graphics.Bitmap;
+          import android.graphics.Color;
+          import android.net.Uri;
+          import android.net.VpnService;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.provider.Settings;
+          import android.text.Editable;
+          import android.text.InputType;
+          import android.text.TextWatcher;
+          import android.view.KeyEvent;
+          import android.view.View;
+          import android.view.inputmethod.EditorInfo;
+          import android.webkit.CookieManager;
+          import android.webkit.MimeTypeMap;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebResourceResponse;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.Button;
+          import android.widget.EditText;
+          import android.widget.FrameLayout;
+          import android.widget.LinearLayout;
+          import android.widget.ProgressBar;
+          import android.widget.ScrollView;
+          import android.widget.SeekBar;
+          import android.widget.Switch;
+          import android.widget.TextView;
+          import android.widget.Toast;
+          import androidx.annotation.Nullable;
+          import androidx.appcompat.app.AppCompatActivity;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          import androidx.core.content.FileProvider;
+          import androidx.recyclerview.widget.LinearLayoutManager;
+          import androidx.recyclerview.widget.RecyclerView;
+          import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+          import com.novabrowser.app.R;
+          import com.novabrowser.app.adapter.DownloadAdapter;
+          import com.novabrowser.app.adapter.TabAdapter;
+          import com.novabrowser.app.db.DownloadDatabaseHelper;
+          import com.novabrowser.app.model.DownloadTask;
+          import com.novabrowser.app.model.TabItem;
+          import com.novabrowser.app.service.DownloadService;
+          import com.novabrowser.app.service.FloatingVideoService;
+          import com.novabrowser.app.service.NovaVpnService;
+          import com.novabrowser.app.utils.AdBlocker;
+          import com.novabrowser.app.utils.ProxyHelper;
+          import java.io.ByteArrayInputStream;
+          import java.io.File;
+          import java.util.ArrayList;
+          import java.util.LinkedHashSet;
+          import java.util.List;
+          import java.util.Locale;
+          import java.util.Set;
+
+          public class MainActivity extends AppCompatActivity {
+              private static final String HOME_URL = "https://www.google.com";
+              private static final int REQ_PERMISSIONS = 101;
+              private static final int REQ_OVERLAY = 102;
+              private static final int REQ_VPN_PREPARE = 103;
+
+              // اللوحات الثلاث المدمجة
+              private View panelBrowser;
+              private ScrollView panelVpn;
+              private LinearLayout panelDownloads;
+              private TextView tvNavBrowser, tvNavVpn, tvNavDownloads;
+
+              // عناصر المتصفح
+              private FrameLayout webViewContainer;
+              private EditText etUrl, etFindQuery;
+              private ProgressBar progressBar;
+              private SwipeRefreshLayout swipeRefresh;
+              private LinearLayout findBar;
+              private TextView tvTabCount;
+              private Button btnVpnBadge, btnSniffedMedia;
+              private final List<TabItem> tabs = new ArrayList<>();
+              private int currentTabIndex = 0;
+              private boolean isDesktopMode = false;
+              private boolean isAdBlockEnabled = true;
+              private final Set<String> sniffedMediaUrls = new LinkedHashSet<>();
+
+              // عناصر Shield VPN
+              private Button btnVpnPower;
+              private TextView tvVpnSubtitle, tvVpnTimer, tvVpnRx, tvVpnTx, tvBlockedAdsCount, tvSelectedServer;
+              private Switch swKillSwitch, swNetShield;
+
+              // عناصر 1DM Turbo Downloader
+              private DownloadDatabaseHelper db;
+              private final List<DownloadTask> taskList = new ArrayList<>();
+              private DownloadAdapter downloadAdapter;
+              private TextView tvEmptyDownloads;
+              private Button btnThreadConfig, btnSpeedLimit, btnWifiOnly, btnAutoStop;
+              private final Handler mainHandler = new Handler(Looper.getMainLooper());
+              private Runnable autoStopRunnable;
+
+              private final BroadcastReceiver unifiedReceiver = new BroadcastReceiver() {
+                  @Override
+                  public void onReceive(Context context, Intent intent) {
+                      if (DownloadService.ACTION_PROGRESS.equals(intent.getAction())) {
+                          refreshDownloadsList();
+                      } else if (NovaVpnService.ACTION_VPN_STATE.equals(intent.getAction())) {
+                          updateVpnDashboardUI();
+                      }
+                  }
+              };
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  setContentView(R.layout.activity_main);
+                  db = new DownloadDatabaseHelper(this);
+
+                  initHubViews();
+                  initBrowserViews();
+                  initVpnViews();
+                  initDownloadViews();
+
+                  requestAppPermissions();
+                  ProxyHelper.syncWebViewProxy(this);
+                  updateVpnDashboardUI();
+                  updateDownloadConfigButtons();
+
+                  String startUrl = HOME_URL;
+                  if (getIntent() != null && getIntent().getData() != null) {
+                      startUrl = getIntent().getData().toString();
+                  }
+                  createNewTab(startUrl, false);
+                  switchHubTab(0);
+              }
+
+              private void initHubViews() {
+                  panelBrowser = findViewById(R.id.panelBrowser);
+                  panelVpn = findViewById(R.id.panelVpn);
+                  panelDownloads = findViewById(R.id.panelDownloads);
+                  tvNavBrowser = findViewById(R.id.tvNavBrowser);
+                  tvNavVpn = findViewById(R.id.tvNavVpn);
+                  tvNavDownloads = findViewById(R.id.tvNavDownloads);
+
+                  findViewById(R.id.navTabBrowser).setOnClickListener(v -> switchHubTab(0));
+                  findViewById(R.id.navTabVpn).setOnClickListener(v -> switchHubTab(1));
+                  findViewById(R.id.navTabDownloads).setOnClickListener(v -> switchHubTab(2));
+              }
+
+              private void switchHubTab(int tabIdx) {
+                  panelBrowser.setVisibility(tabIdx == 0 ? View.VISIBLE : View.GONE);
+                  panelVpn.setVisibility(tabIdx == 1 ? View.VISIBLE : View.GONE);
+                  panelDownloads.setVisibility(tabIdx == 2 ? View.VISIBLE : View.GONE);
+
+                  tvNavBrowser.setTextColor(ContextCompat.getColor(this, tabIdx == 0 ? R.color.accent_blue : R.color.text_secondary));
+                  tvNavVpn.setTextColor(ContextCompat.getColor(this, tabIdx == 1 ? R.color.accent_purple : R.color.text_secondary));
+                  tvNavDownloads.setTextColor(ContextCompat.getColor(this, tabIdx == 2 ? R.color.accent_orange : R.color.text_secondary));
+
+                  if (tabIdx == 1) updateVpnDashboardUI();
+                  if (tabIdx == 2) refreshDownloadsList();
+              }
+
+              // ==================== إعداد وحدة المتصفح الذكي ====================
+              private void initBrowserViews() {
+                  webViewContainer = findViewById(R.id.webViewContainer);
+                  etUrl = findViewById(R.id.etUrl);
+                  etFindQuery = findViewById(R.id.etFindQuery);
+                  progressBar = findViewById(R.id.progressBar);
+                  swipeRefresh = findViewById(R.id.swipeRefresh);
+                  findBar = findViewById(R.id.findBar);
+                  tvTabCount = findViewById(R.id.tvTabCount);
+                  btnVpnBadge = findViewById(R.id.btnVpnBadge);
+                  btnSniffedMedia = findViewById(R.id.btnSniffedMedia);
+
+                  btnVpnBadge.setOnClickListener(v -> switchHubTab(1));
+
+                  etUrl.setOnEditorActionListener((v, actionId, event) -> {
+                      if (actionId == EditorInfo.IME_ACTION_GO ||
+                              (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
+                          loadUrlOrSearch(etUrl.getText().toString());
+                          return true;
+                      }
+                      return false;
+                  });
+
+                  swipeRefresh.setOnRefreshListener(() -> {
+                      WebView wv = getCurrentWebView();
+                      if (wv != null) wv.reload();
+                  });
+
+                  findViewById(R.id.btnBack).setOnClickListener(v -> {
+                      WebView wv = getCurrentWebView();
+                      if (wv != null && wv.canGoBack()) wv.goBack();
+                  });
+                  findViewById(R.id.btnForward).setOnClickListener(v -> {
+                      WebView wv = getCurrentWebView();
+                      if (wv != null && wv.canGoForward()) wv.goForward();
+                  });
+                  findViewById(R.id.btnHome).setOnClickListener(v -> loadUrlOrSearch(HOME_URL));
+                  findViewById(R.id.btnTabsContainer).setOnClickListener(v -> showTabsDialog());
+                  findViewById(R.id.btnFloatingPlayer).setOnClickListener(v -> {
+                      WebView wv = getCurrentWebView();
+                      String url = (wv != null && wv.getUrl() != null) ? wv.getUrl() : HOME_URL;
+                      launchFloatingPlayer(url);
+                  });
+                  btnSniffedMedia.setOnClickListener(v -> showSniffedMediaDialog());
+                  findViewById(R.id.btnBrowserMenu).setOnClickListener(v -> showBrowserMenu());
+
+                  etFindQuery.addTextChangedListener(new TextWatcher() {
+                      @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                      @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                          WebView wv = getCurrentWebView();
+                          if (wv != null) wv.findAllAsync(s.toString());
+                      }
+                      @Override public void afterTextChanged(Editable s) {}
+                  });
+                  findViewById(R.id.btnFindNext).setOnClickListener(v -> {
+                      WebView wv = getCurrentWebView();
+                      if (wv != null) wv.findNext(true);
+                  });
+                  findViewById(R.id.btnFindPrev).setOnClickListener(v -> {
+                      WebView wv = getCurrentWebView();
+                      if (wv != null) wv.findNext(false);
+                  });
+                  findViewById(R.id.btnFindClose).setOnClickListener(v -> {
+                      WebView wv = getCurrentWebView();
+                      if (wv != null) wv.clearMatches();
+                      findBar.setVisibility(View.GONE);
+                  });
+              }
+
+              @SuppressLint("SetJavaScriptEnabled")
+              private void createNewTab(String url, boolean incognito) {
+                  WebView wv = new WebView(this);
+                  WebSettings ws = wv.getSettings();
+                  ws.setJavaScriptEnabled(true);
+                  ws.setDomStorageEnabled(!incognito);
+                  ws.setDatabaseEnabled(!incognito);
+                  ws.setSupportZoom(true);
+                  ws.setBuiltInZoomControls(true);
+                  ws.setDisplayZoomControls(false);
+                  ws.setLoadWithOverviewMode(true);
+                  ws.setUseWideViewPort(true);
+                  ws.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+                  applyUserAgent(ws);
+
+                  if (incognito) {
+                      CookieManager.getInstance().setAcceptCookie(false);
+                  } else {
+                      CookieManager.getInstance().setAcceptCookie(true);
+                      CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true);
+                  }
+
+                  final TabItem tab = new TabItem(System.currentTimeMillis(), "جاري التحميل...", url, incognito, wv);
+                  wv.setWebViewClient(new WebViewClient() {
+                      private String lastRedirectUrl = "";
+                      private int redirectCount = 0;
+
+                      @Nullable
+                      @Override
+                      public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                          String reqUrl = request.getUrl().toString();
+                          if (isAdBlockEnabled && AdBlocker.isAdHost(reqUrl)) {
+                              return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
+                          }
+                          if (AdBlocker.isMediaOrDownloadableUrl(reqUrl)) {
+                              runOnUiThread(() -> onMediaDetected(reqUrl));
+                          }
+                          return super.shouldInterceptRequest(view, request);
+                      }
+
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                          if (ProxyHelper.isKillSwitchEnabled(MainActivity.this) && !NovaVpnService.isRunning) {
+                              Toast.makeText(MainActivity.this, "Kill Switch مفعّل: يرجى تشغيل درع VPN أولاً", Toast.LENGTH_SHORT).show();
+                              switchHubTab(1);
+                              return true;
+                          }
+                          String target = request.getUrl().toString();
+                          if (target.equals(lastRedirectUrl)) {
+                              redirectCount++;
+                              if (redirectCount > 3) return true;
+                          } else {
+                              lastRedirectUrl = target;
+                              redirectCount = 0;
+                          }
+                          return !(target.startsWith("http://") || target.startsWith("https://"));
+                      }
+
+                      @Override
+                      public void onPageStarted(WebView view, String pageUrl, Bitmap favicon) {
+                          tab.url = pageUrl;
+                          if (getCurrentWebView() == view) {
+                              etUrl.setText(pageUrl);
+                              progressBar.setVisibility(View.VISIBLE);
+                          }
+                      }
+
+                      @Override
+                      public void onPageFinished(WebView view, String pageUrl) {
+                          tab.url = pageUrl;
+                          tab.title = view.getTitle();
+                          if (getCurrentWebView() == view) {
+                              etUrl.setText(pageUrl);
+                              progressBar.setVisibility(View.GONE);
+                              swipeRefresh.setRefreshing(false);
+                          }
+                      }
+                  });
+
+                  wv.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public void onProgressChanged(WebView view, int newProgress) {
+                          if (getCurrentWebView() == view) {
+                              progressBar.setProgress(newProgress);
+                              if (newProgress == 100) progressBar.setVisibility(View.GONE);
+                          }
+                      }
+                      @Override
+                      public void onReceivedTitle(WebView view, String title) {
+                          tab.title = title;
+                      }
+                  });
+
+                  wv.setDownloadListener((dlUrl, userAgent, contentDisposition, mimetype, contentLength) -> {
+                      String pageUrl = wv.getUrl();
+                      String cookies = CookieManager.getInstance().getCookie(dlUrl);
+                      showNewDownloadDialog(dlUrl, cookies, pageUrl);
+                  });
+
+                  tabs.add(tab);
+                  switchToTab(tabs.size() - 1);
+                  wv.loadUrl(url);
+              }
+
+              private void switchToTab(int index) {
+                  if (index < 0 || index >= tabs.size()) return;
+                  currentTabIndex = index;
+                  TabItem current = tabs.get(currentTabIndex);
+                  webViewContainer.removeAllViews();
+                  webViewContainer.addView(current.webView,
+                          new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+                  etUrl.setText(current.url);
+                  tvTabCount.setText(String.valueOf(tabs.size()));
+              }
+
+              private WebView getCurrentWebView() {
+                  if (tabs.isEmpty() || currentTabIndex < 0 || currentTabIndex >= tabs.size()) return null;
+                  return tabs.get(currentTabIndex).webView;
+              }
+
+              private void loadUrlOrSearch(String input) {
+                  if (ProxyHelper.isKillSwitchEnabled(this) && !NovaVpnService.isRunning) {
+                      Toast.makeText(this, "Kill Switch مفعّل: يرجى تفعيل درع VPN للتصفح", Toast.LENGTH_SHORT).show();
+                      switchHubTab(1);
+                      return;
+                  }
+                  String trimmed = input.trim();
+                  if (trimmed.isEmpty()) return;
+                  String finalUrl;
+                  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+                      finalUrl = trimmed;
+                  } else if (trimmed.contains(".") && !trimmed.contains(" ")) {
+                      finalUrl = "https://" + trimmed;
+                  } else {
+                      finalUrl = "https://www.google.com/search?q=" + Uri.encode(trimmed);
+                  }
+                  WebView wv = getCurrentWebView();
+                  if (wv != null) wv.loadUrl(finalUrl);
+              }
+
+              private void onMediaDetected(String mediaUrl) {
+                  sniffedMediaUrls.add(mediaUrl);
+                  btnSniffedMedia.setVisibility(View.VISIBLE);
+                  btnSniffedMedia.setText("اقتناص وسائط 1DM (" + sniffedMediaUrls.size() + ")");
+              }
+
+              private void showSniffedMediaDialog() {
+                  final String[] urls = sniffedMediaUrls.toArray(new String[0]);
+                  new AlertDialog.Builder(this)
+                          .setTitle("الوسائط المكتشفة في الصفحة")
+                          .setItems(urls, (d, which) -> {
+                              String selected = urls[which];
+                              WebView wv = getCurrentWebView();
+                              String referer = (wv != null) ? wv.getUrl() : "";
+                              String cookies = CookieManager.getInstance().getCookie(selected);
+                              new AlertDialog.Builder(this)
+                                      .setTitle("اختر الإجراء")
+                                      .setItems(new String[]{
+                                              "تحميل توربيني مدمج (حتى 32 مسار)",
+                                              "إرسال إلى تطبيق 1DM+ الخارجي",
+                                              "تشغيل في النافذة العائمة"
+                                      }, (d2, act) -> {
+                                          if (act == 0) {
+                                              showNewDownloadDialog(selected, cookies, referer);
+                                          } else if (act == 1) {
+                                              forwardToExternal1DM(selected);
+                                          } else {
+                                              launchFloatingPlayer(selected);
+                                          }
+                                      }).show();
+                          })
+                          .setNeutralButton("مسح القائمة", (d, w) -> {
+                              sniffedMediaUrls.clear();
+                              btnSniffedMedia.setVisibility(View.GONE);
+                          })
+                          .setNegativeButton("إغلاق", null)
+                          .show();
+              }
+
+              private void forwardToExternal1DM(String url) {
+                  try {
+                      Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                      i.setPackage("idm.internet.download.manager.plus");
+                      startActivity(i);
+                  } catch (Exception e) {
+                      try {
+                          Intent i2 = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                          i2.setPackage("idm.internet.download.manager");
+                          startActivity(i2);
+                      } catch (Exception ex) {
+                          Toast.makeText(this, "تطبيق 1DM+ غير مثبت — تم التحويل للمحرك المدمج", Toast.LENGTH_SHORT).show();
+                          showNewDownloadDialog(url, null, null);
+                      }
+                  }
+              }
+
+              private void launchFloatingPlayer(String videoUrl) {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+                      Toast.makeText(this, "يرجى منح إذن الظهور فوق التطبيقات", Toast.LENGTH_LONG).show();
+                      startActivityForResult(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                              Uri.parse("package:" + getPackageName())), REQ_OVERLAY);
+                      return;
+                  }
+                  Intent serviceIntent = new Intent(this, FloatingVideoService.class);
+                  serviceIntent.putExtra(FloatingVideoService.EXTRA_VIDEO_URL, videoUrl);
+                  startService(serviceIntent);
+              }
+
+              private void showTabsDialog() {
+                  RecyclerView rv = new RecyclerView(this);
+                  rv.setLayoutManager(new LinearLayoutManager(this));
+                  rv.setPadding(24, 24, 24, 24);
+                  AlertDialog dialog = new AlertDialog.Builder(this)
+                          .setTitle("علامات التبويب (" + tabs.size() + ")")
+                          .setView(rv)
+                          .setPositiveButton("+ تبويب جديد", (d, w) -> createNewTab(HOME_URL, false))
+                          .setNeutralButton("+ تصفح خفي", (d, w) -> createNewTab(HOME_URL, true))
+                          .setNegativeButton("إغلاق", null)
+                          .create();
+                  TabAdapter adapter = new TabAdapter(tabs, new TabAdapter.OnTabListener() {
+                      @Override
+                      public void onSelectTab(int position) {
+                          switchToTab(position);
+                          dialog.dismiss();
+                      }
+                      @Override
+                      public void onCloseTab(int position) {
+                          if (position < 0 || position >= tabs.size()) return;
+                          tabs.get(position).webView.destroy();
+                          tabs.remove(position);
+                          if (tabs.isEmpty()) createNewTab(HOME_URL, false);
+                          else switchToTab(Math.min(currentTabIndex, tabs.size() - 1));
+                          dialog.dismiss();
+                      }
+                  });
+                  rv.setAdapter(adapter);
+                  dialog.show();
+              }
+
+              private void showBrowserMenu() {
+                  String[] items = {
+                          "تحديث الصفحة",
+                          "إضافة إلى الإشارات المرجعية",
+                          "عرض الإشارات المرجعية",
+                          "البحث داخل الصفحة",
+                          isDesktopMode ? "التبديل إلى وضع الهاتف" : "التبديل إلى وضع سطح المكتب",
+                          "مسح سجل التصفح والكوكيز"
+                  };
+                  new AlertDialog.Builder(this)
+                          .setTitle("خيارات المتصفح")
+                          .setItems(items, (d, which) -> {
+                              WebView wv = getCurrentWebView();
+                              switch (which) {
+                                  case 0: if (wv != null) wv.reload(); break;
+                                  case 1:
+                                      if (wv != null && wv.getUrl() != null) {
+                                          db.addBookmark(wv.getTitle() != null ? wv.getTitle() : wv.getUrl(), wv.getUrl());
+                                          Toast.makeText(this, "تم الحفظ في المفضلة", Toast.LENGTH_SHORT).show();
+                                      }
+                                      break;
+                                  case 2: showBookmarksDialog(); break;
+                                  case 3:
+                                      findBar.setVisibility(View.VISIBLE);
+                                      etFindQuery.requestFocus();
+                                      break;
+                                  case 4:
+                                      isDesktopMode = !isDesktopMode;
+                                      if (wv != null) {
+                                          applyUserAgent(wv.getSettings());
+                                          wv.reload();
+                                      }
+                                      break;
+                                  case 5:
+                                      if (wv != null) {
+                                          wv.clearCache(true);
+                                          wv.clearHistory();
+                                      }
+                                      CookieManager.getInstance().removeAllCookies(null);
+                                      Toast.makeText(this, "تم تنظيف بيانات التصفح", Toast.LENGTH_SHORT).show();
+                                      break;
+                              }
+                          }).show();
+              }
+
+              private void showBookmarksDialog() {
+                  List<String[]> bookmarks = db.getBookmarks();
+                  if (bookmarks.isEmpty()) {
+                      Toast.makeText(this, "لا توجد إشارات مرجعية", Toast.LENGTH_SHORT).show();
+                      return;
+                  }
+                  String[] titles = new String[bookmarks.size()];
+                  for (int i = 0; i < bookmarks.size(); i++) {
+                      titles[i] = bookmarks.get(i)[0] + "\n" + bookmarks.get(i)[1];
+                  }
+                  new AlertDialog.Builder(this)
+                          .setTitle("الإشارات المرجعية")
+                          .setItems(titles, (d, which) -> loadUrlOrSearch(bookmarks.get(which)[1]))
+                          .show();
+              }
+
+              private void applyUserAgent(WebSettings ws) {
+                  if (isDesktopMode) {
+                      ws.setUserAgentString("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36");
+                  } else {
+                      ws.setUserAgentString("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/126.0.0.0 Mobile Safari/537.36");
+                  }
+              }
+
+              // ==================== إعداد وحدة Proton-Style VPN Shield ====================
+              private void initVpnViews() {
+                  btnVpnPower = findViewById(R.id.btnVpnPower);
+                  tvVpnSubtitle = findViewById(R.id.tvVpnSubtitle);
+                  tvVpnTimer = findViewById(R.id.tvVpnTimer);
+                  tvVpnRx = findViewById(R.id.tvVpnRx);
+                  tvVpnTx = findViewById(R.id.tvVpnTx);
+                  tvBlockedAdsCount = findViewById(R.id.tvBlockedAdsCount);
+                  tvSelectedServer = findViewById(R.id.tvSelectedServer);
+                  swKillSwitch = findViewById(R.id.swKillSwitch);
+                  swNetShield = findViewById(R.id.swNetShield);
+
+                  tvSelectedServer.setText(ProxyHelper.getSelectedServer(this));
+                  swKillSwitch.setChecked(ProxyHelper.isKillSwitchEnabled(this));
+                  swNetShield.setChecked(isAdBlockEnabled);
+
+                  btnVpnPower.setOnClickListener(v -> {
+                      if (NovaVpnService.isRunning) {
+                          Intent stop = new Intent(this, NovaVpnService.class);
+                          stop.setAction(NovaVpnService.ACTION_DISCONNECT);
+                          startService(stop);
+                      } else {
+                          startVpnTunnel();
+                      }
+                  });
+
+                  findViewById(R.id.btnSelectServer).setOnClickListener(v -> {
+                      String[] servers = {
+                              "🇨🇭 سويسرا - Secure Core (DNS 1.1.1.1 + NetShield)",
+                              "🇳🇱 هولندا - نفق فائق السرعة للتحميل",
+                              "🇩🇪 ألمانيا - بروتوكول WireGuard DNS",
+                              "🇺🇸 الولايات المتحدة - خادم البث والوسائط",
+                              "🇯🇵 اليابان - زمن استجابة منخفض",
+                              "🇦🇪 الإمارات - خادم الشرق الأوسط"
+                      };
+                      new AlertDialog.Builder(this)
+                              .setTitle("اختر بوابة الخادم")
+                              .setItems(servers, (d, which) -> {
+                                  ProxyHelper.setSelectedServer(this, servers[which]);
+                                  tvSelectedServer.setText(servers[which]);
+                                  if (NovaVpnService.isRunning) {
+                                      Toast.makeText(this, "تم تحديث الخادم بنجاح", Toast.LENGTH_SHORT).show();
+                                  }
+                              }).show();
+                  });
+
+                  findViewById(R.id.btnCustomProxy).setOnClickListener(v -> showCustomProxyDialog());
+
+                  swKillSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                      ProxyHelper.setKillSwitchEnabled(this, isChecked);
+                      Toast.makeText(this, isChecked ? "تم تفعيل Kill Switch" : "تم إيقاف Kill Switch", Toast.LENGTH_SHORT).show();
+                  });
+
+                  swNetShield.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                      isAdBlockEnabled = isChecked;
+                      Toast.makeText(this, isChecked ? "درع NetShield مفعّل" : "درع NetShield متوقف", Toast.LENGTH_SHORT).show();
+                  });
+
+                  findViewById(R.id.btnLaunchExternalProton).setOnClickListener(v -> {
+                      Intent launch = getPackageManager().getLaunchIntentForPackage("ch.protonvpn.android");
+                      if (launch != null) {
+                          startActivity(launch);
+                      } else {
+                          Toast.makeText(this, "تطبيق Proton VPN الخارجي غير مثبت — النفق المدمج يعمل بكفاءة", Toast.LENGTH_SHORT).show();
+                      }
+                  });
+              }
+
+              private void startVpnTunnel() {
+                  Intent prepare = VpnService.prepare(this);
+                  if (prepare != null) {
+                      startActivityForResult(prepare, REQ_VPN_PREPARE);
+                  } else {
+                      Intent start = new Intent(this, NovaVpnService.class);
+                      start.setAction(NovaVpnService.ACTION_CONNECT);
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                          startForegroundService(start);
+                      } else {
+                          startService(start);
+                      }
+                  }
+              }
+
+              private void showCustomProxyDialog() {
+                  LinearLayout layout = new LinearLayout(this);
+                  layout.setOrientation(LinearLayout.VERTICAL);
+                  layout.setPadding(48, 32, 48, 16);
+                  final EditText etHost = new EditText(this);
+                  etHost.setHint("عنوان الخادم / البروكسي (مثال: 127.0.0.1)");
+                  etHost.setText(ProxyHelper.getProxyHost(this));
+                  layout.addView(etHost);
+
+                  final EditText etPort = new EditText(this);
+                  etPort.setHint("المنفذ (مثال: 8080 أو 1080)");
+                  etPort.setInputType(InputType.TYPE_CLASS_NUMBER);
+                  etPort.setText(String.valueOf(ProxyHelper.getProxyPort(this)));
+                  layout.addView(etPort);
+
+                  boolean enabled = ProxyHelper.isCustomProxyEnabled(this);
+                  new AlertDialog.Builder(this)
+                          .setTitle("نفق HTTP / SOCKS5 المخصص (للمتصفح والتحميلات)")
+                          .setView(layout)
+                          .setPositiveButton(enabled ? "إيقاف البروكسي المخصص" : "تفعيل وتطبيق", (d, w) -> {
+                              String host = etHost.getText().toString().trim();
+                              int port = 8080;
+                              try {
+                                  port = Integer.parseInt(etPort.getText().toString().trim());
+                              } catch (Exception ignored) {}
+                              ProxyHelper.saveProxyConfig(this, host, port);
+                              ProxyHelper.setCustomProxyEnabled(this, !enabled);
+                              updateVpnDashboardUI();
+                              Toast.makeText(this, !enabled ? "تم توجيه المتصفح والتحميلات عبر البروكسي" : "تم إيقاف البروكسي", Toast.LENGTH_SHORT).show();
+                          })
+                          .setNegativeButton("إلغاء", null)
+                          .show();
+              }
+
+              private void updateVpnDashboardUI() {
+                  boolean connected = NovaVpnService.isRunning || ProxyHelper.isCustomProxyEnabled(this);
+                  if (connected) {
+                      btnVpnPower.setText("متصل ومؤمّن\nDISCONNECT");
+                      btnVpnPower.setTextColor(Color.parseColor("#22C55E"));
+                      tvVpnSubtitle.setText("محمي • DNS مشفر (1.1.1.1) + NetShield نشط");
+                      tvVpnSubtitle.setTextColor(Color.parseColor("#22C55E"));
+                      btnVpnBadge.setText("VPN: ON");
+                      btnVpnBadge.setTextColor(Color.parseColor("#22C55E"));
+                  } else {
+                      btnVpnPower.setText("اتصال سريع\nCONNECT");
+                      btnVpnPower.setTextColor(Color.parseColor("#F8FAFC"));
+                      tvVpnSubtitle.setText("غير متصل • التصفح المباشر");
+                      tvVpnSubtitle.setTextColor(Color.parseColor("#94A3B8"));
+                      btnVpnBadge.setText("VPN: OFF");
+                      btnVpnBadge.setTextColor(Color.parseColor("#94A3B8"));
+                  }
+
+                  if (NovaVpnService.isRunning && NovaVpnService.connectedAtMs > 0) {
+                      long sec = (System.currentTimeMillis() - NovaVpnService.connectedAtMs) / 1000L;
+                      long h = sec / 3600;
+                      long m = (sec % 3600) / 60;
+                      long s = sec % 60;
+                      tvVpnTimer.setText(String.format(Locale.US, "%02d:%02d:%02d", h, m, s));
+                  } else {
+                      tvVpnTimer.setText("00:00:00");
+                  }
+
+                  tvVpnRx.setText(DownloadAdapter.formatSize(NovaVpnService.sessionRxBytes));
+                  tvVpnTx.setText(DownloadAdapter.formatSize(NovaVpnService.sessionTxBytes));
+                  tvBlockedAdsCount.setText(AdBlocker.BLOCKED_COUNTER.get() + " إعلان");
+              }
+
+              // ==================== إعداد وحدة 1DM+ Turbo Downloader ====================
+              private void initDownloadViews() {
+                  tvEmptyDownloads = findViewById(R.id.tvEmptyDownloads);
+                  btnThreadConfig = findViewById(R.id.btnThreadConfig);
+                  btnSpeedLimit = findViewById(R.id.btnSpeedLimit);
+                  btnWifiOnly = findViewById(R.id.btnWifiOnly);
+                  btnAutoStop = findViewById(R.id.btnAutoStop);
+
+                  findViewById(R.id.btnAddDownload).setOnClickListener(v -> showNewDownloadDialog("", null, null));
+                  findViewById(R.id.btnBatchImport).setOnClickListener(v -> showBatchImportDialog());
+
+                  RecyclerView rv = findViewById(R.id.rvDownloads);
+                  rv.setLayoutManager(new LinearLayoutManager(this));
+                  downloadAdapter = new DownloadAdapter(taskList, new DownloadAdapter.OnTaskActionListener() {
+                      @Override
+                      public void onPauseResume(DownloadTask task) {
+                          Intent i = new Intent(MainActivity.this, DownloadService.class);
+                          i.setAction(task.status == DownloadTask.STATUS_RUNNING
+                                  ? DownloadService.ACTION_PAUSE
+                                  : DownloadService.ACTION_RESUME);
+                          i.putExtra(DownloadService.EXTRA_TASK_ID, task.id);
+                          startService(i);
+                      }
+
+                      @Override
+                      public void onDelete(DownloadTask task) {
+                          Intent i = new Intent(MainActivity.this, DownloadService.class);
+                          i.setAction(DownloadService.ACTION_PAUSE);
+                          i.putExtra(DownloadService.EXTRA_TASK_ID, task.id);
+                          startService(i);
+                          if (task.filePath != null) {
+                              File f = new File(task.filePath);
+                              if (f.exists()) f.delete();
+                          }
+                          db.deleteTask(task.id);
+                          refreshDownloadsList();
+                      }
+
+                      @Override
+                      public void onOpenOrOptions(DownloadTask task) {
+                          if (task.status == DownloadTask.STATUS_COMPLETED) {
+                              openDownloadedFile(task);
+                          } else {
+                              new AlertDialog.Builder(MainActivity.this)
+                                      .setTitle(task.fileName)
+                                      .setItems(new String[]{"إرسال الرابط إلى تطبيق 1DM+ الخارجي"}, (d, which) ->
+                                              forwardToExternal1DM(task.url))
+                                      .show();
+                          }
+                      }
+                  });
+                  rv.setAdapter(downloadAdapter);
+
+                  btnThreadConfig.setOnClickListener(v -> {
+                      String[] opts = {"4 مسارات", "8 مسارات", "16 مساراً (موصى به)", "24 مساراً", "32 مساراً (أقصى سرعة)"};
+                      int[] vals = {4, 8, 16, 24, 32};
+                      new AlertDialog.Builder(this)
+                              .setTitle("عدد مسارات التحميل المتوازية (1DM Turbo)")
+                              .setItems(opts, (d, which) -> {
+                                  ProxyHelper.setDefaultThreads(this, vals[which]);
+                                  updateDownloadConfigButtons();
+                              }).show();
+                  });
+
+                  btnSpeedLimit.setOnClickListener(v -> {
+                      String[] labels = {"مفتوحة (بدون حد)", "150 KB/s", "500 KB/s", "1 MB/s", "3 MB/s"};
+                      long[] values = {0L, 153600L, 512000L, 1048576L, 3145728L};
+                      new AlertDialog.Builder(this)
+                              .setTitle("تحديد السرعة القصوى")
+                              .setItems(labels, (d, which) -> {
+                                  ProxyHelper.setSpeedLimitBytes(this, values[which]);
+                                  updateDownloadConfigButtons();
+                              }).show();
+                  });
+
+                  btnWifiOnly.setOnClickListener(v -> {
+                      boolean next = !ProxyHelper.isWifiOnly(this);
+                      ProxyHelper.setWifiOnly(this, next);
+                      updateDownloadConfigButtons();
+                      Toast.makeText(this, next ? "تم تفعيل التحميل عبر Wi-Fi فقط" : "تم السماح بالتحميل عبر بيانات الهاتف", Toast.LENGTH_SHORT).show();
+                  });
+
+                  btnAutoStop.setOnClickListener(v -> showAutoStopDialog());
+              }
+
+              private void refreshDownloadsList() {
+                  taskList.clear();
+                  taskList.addAll(db.getAllTasks());
+                  downloadAdapter.notifyDataSetChanged();
+                  tvEmptyDownloads.setVisibility(taskList.isEmpty() ? View.VISIBLE : View.GONE);
+              }
+
+              private void updateDownloadConfigButtons() {
+                  btnThreadConfig.setText("المسارات: " + ProxyHelper.getDefaultThreads(this));
+                  long limit = ProxyHelper.getSpeedLimitBytes(this);
+                  btnSpeedLimit.setText(limit <= 0 ? "السرعة: مفتوحة" : "الحد: " + (limit / 1024) + "K");
+                  btnWifiOnly.setText(ProxyHelper.isWifiOnly(this) ? "Wi-Fi فقط" : "كل الشبكات");
+              }
+
+              private void showNewDownloadDialog(String prefillUrl, @Nullable String cookie, @Nullable String referer) {
+                  LinearLayout layout = new LinearLayout(this);
+                  layout.setOrientation(LinearLayout.VERTICAL);
+                  layout.setPadding(48, 32, 48, 16);
+
+                  final EditText etDlUrl = new EditText(this);
+                  etDlUrl.setHint("https://example.com/file.mp4");
+                  etDlUrl.setText(prefillUrl);
+                  layout.addView(etDlUrl);
+
+                  final EditText etName = new EditText(this);
+                  etName.setHint("اسم الملف (اختياري)");
+                  layout.addView(etName);
+
+                  final TextView tvSlider = new TextView(this);
+                  int defThreads = ProxyHelper.getDefaultThreads(this);
+                  tvSlider.setText("عدد مسارات التسريع: " + defThreads + " مسار");
+                  layout.addView(tvSlider);
+
+                  final SeekBar seekThreads = new SeekBar(this);
+                  seekThreads.setMax(31);
+                  seekThreads.setProgress(defThreads - 1);
+                  seekThreads.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                      @Override
+                      public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                          tvSlider.setText("عدد مسارات التسريع: " + (progress + 1) + " مسار");
+                      }
+                      @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+                      @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+                  });
+                  layout.addView(seekThreads);
+
+                  new AlertDialog.Builder(this)
+                          .setTitle("تحميل توربيني متعدد المسارات")
+                          .setView(layout)
+                          .setPositiveButton("بدء التحميل الآن", (d, w) -> {
+                              String url = etDlUrl.getText().toString().trim();
+                              if (url.isEmpty()) return;
+                              enqueueDownloadService(url, etName.getText().toString().trim(), cookie, referer, seekThreads.getProgress() + 1);
+                              switchHubTab(2);
+                          })
+                          .setNeutralButton("1DM+ خارجي", (d, w) -> {
+                              String url = etDlUrl.getText().toString().trim();
+                              if (!url.isEmpty()) forwardToExternal1DM(url);
+                          })
+                          .setNegativeButton("إلغاء", null)
+                          .show();
+              }
+
+              private void showBatchImportDialog() {
+                  final EditText etBatch = new EditText(this);
+                  etBatch.setHint("ألصق عدة روابط هنا (رابط في كل سطر)...");
+                  etBatch.setMinLines(5);
+                  new AlertDialog.Builder(this)
+                          .setTitle("استيراد وتحميل روابط متعددة دفعة واحدة")
+                          .setView(etBatch)
+                          .setPositiveButton("بدء تحميل الكل", (d, w) -> {
+                              String[] lines = etBatch.getText().toString().split("\\r?\\n");
+                              int threads = ProxyHelper.getDefaultThreads(this);
+                              int count = 0;
+                              for (String line : lines) {
+                                  String u = line.trim();
+                                  if (u.startsWith("http://") || u.startsWith("https://")) {
+                                      enqueueDownloadService(u, "", null, null, threads);
+                                      count++;
+                                  }
+                              }
+                              Toast.makeText(this, "تمت جدولة " + count + " رابط للتحميل", Toast.LENGTH_SHORT).show();
+                              switchHubTab(2);
+                          })
+                          .setNegativeButton("إلغاء", null)
+                          .show();
+              }
+
+              private void enqueueDownloadService(String url, String name, String cookie, String referer, int threads) {
+                  Intent serviceIntent = new Intent(this, DownloadService.class);
+                  serviceIntent.setAction(DownloadService.ACTION_START);
+                  serviceIntent.putExtra(DownloadService.EXTRA_URL, url);
+                  serviceIntent.putExtra(DownloadService.EXTRA_FILENAME, name);
+                  serviceIntent.putExtra(DownloadService.EXTRA_COOKIE, cookie);
+                  serviceIntent.putExtra(DownloadService.EXTRA_REFERER, referer);
+                  serviceIntent.putExtra(DownloadService.EXTRA_THREADS, threads);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      startForegroundService(serviceIntent);
+                  } else {
+                      startService(serviceIntent);
+                  }
+                  mainHandler.postDelayed(this::refreshDownloadsList, 350);
+              }
+
+              private void showAutoStopDialog() {
+                  final EditText etMinutes = new EditText(this);
+                  etMinutes.setInputType(InputType.TYPE_CLASS_NUMBER);
+                  etMinutes.setHint("عدد الدقائق (مثال: 30)");
+                  new AlertDialog.Builder(this)
+                          .setTitle("مؤقت الإيقاف التلقائي")
+                          .setView(etMinutes)
+                          .setPositiveButton("تفعيل", (d, w) -> {
+                              String val = etMinutes.getText().toString().trim();
+                              if (!val.isEmpty()) {
+                                  int mins = Integer.parseInt(val);
+                                  if (autoStopRunnable != null) mainHandler.removeCallbacks(autoStopRunnable);
+                                  autoStopRunnable = () -> {
+                                      Intent i = new Intent(this, DownloadService.class);
+                                      i.setAction(DownloadService.ACTION_PAUSE_ALL);
+                                      startService(i);
+                                      btnAutoStop.setText("مؤقت");
+                                      Toast.makeText(this, "تم إيقاف جميع التحميلات تلقائياً", Toast.LENGTH_LONG).show();
+                                  };
+                                  mainHandler.postDelayed(autoStopRunnable, mins * 60_000L);
+                                  btnAutoStop.setText(mins + "د");
+                              }
+                          })
+                          .setNegativeButton("إلغاء", null)
+                          .show();
+              }
+
+              private void openDownloadedFile(DownloadTask task) {
+                  try {
+                      File file = new File(task.filePath);
+                      Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", file);
+                      String ext = MimeTypeMap.getFileExtensionFromUrl(file.getName());
+                      String mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
+                      if (mime == null) mime = "*/*";
+                      Intent intent = new Intent(Intent.ACTION_VIEW);
+                      intent.setDataAndType(uri, mime);
+                      intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                      startActivity(Intent.createChooser(intent, "فتح الملف بواسطة"));
+                  } catch (Exception e) {
+                      Toast.makeText(this, "تعذر فتح الملف: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                  }
+              }
+
+              @Override
+              protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+                  super.onActivityResult(requestCode, resultCode, data);
+                  if (requestCode == REQ_VPN_PREPARE && resultCode == RESULT_OK) {
+                      startVpnTunnel();
+                  }
+              }
+
+              @Override
+              protected void onResume() {
+                  super.onResume();
+                  IntentFilter filter = new IntentFilter();
+                  filter.addAction(DownloadService.ACTION_PROGRESS);
+                  filter.addAction(NovaVpnService.ACTION_VPN_STATE);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                      registerReceiver(unifiedReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+                  } else {
+                      registerReceiver(unifiedReceiver, filter);
+                  }
+                  updateVpnDashboardUI();
+                  refreshDownloadsList();
+              }
+
+              @Override
+              protected void onPause() {
+                  super.onPause();
+                  unregisterReceiver(unifiedReceiver);
+              }
+
+              private void requestAppPermissions() {
+                  List<String> perms = new ArrayList<>();
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                              != PackageManager.PERMISSION_GRANTED) {
+                          perms.add(Manifest.permission.POST_NOTIFICATIONS);
+                      }
+                  } else if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                              != PackageManager.PERMISSION_GRANTED) {
+                          perms.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+                      }
+                  }
+                  if (!perms.isEmpty()) {
+                      ActivityCompat.requestPermissions(this, perms.toArray(new String[0]), REQ_PERMISSIONS);
+                  }
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (panelBrowser.getVisibility() != View.VISIBLE) {
+                      switchHubTab(0);
+                      return;
+                  }
+                  WebView wv = getCurrentWebView();
+                  if (findBar.getVisibility() == View.VISIBLE) {
+                      findBar.setVisibility(View.GONE);
+                  } else if (wv != null && wv.canGoBack()) {
+                      wv.goBack();
+                  } else {
+                      super.onBackPressed();
+                  }
+              }
+          }
+          EOF
+
+      - name: 15. Compile & Sign Debug and Release APKs
+        run: |
+          ./gradlew assembleDebug assembleRelease --no-daemon --stacktrace
+
+      - name: 16. Collect Output APKs
+        run: |
+          mkdir -p output_apks
+          cp app/build/outputs/apk/debug/app-debug.apk output_apks/NovaPro-debug.apk
+          cp app/build/outputs/apk/release/app-release.apk output_apks/NovaPro-release.apk
+          ls -lh output_apks/
+
+      - name: 17. Upload APKs to Actions Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaPro-SuperApp-APKs-${{ github.run_number }}
+          path: output_apks/*.apk
+          retention-days: 30
+
+      - name: 18. Publish Direct APK to GitHub Releases
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.release_tag || format('nova-pro-{0}', github.run_number) }}
+          name: Nova Pro Super-App Build
+          files: output_apks/*.apk
+          draft: false
+          prerelease: false

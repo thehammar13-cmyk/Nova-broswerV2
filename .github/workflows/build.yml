@@ -14,8 +14,6 @@ permissions:
   contents: write
 
 env:
-  LANG: C.UTF-8
-  LC_ALL: C.UTF-8
   GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
 
 jobs:
@@ -712,6 +710,7 @@ jobs:
                               android:layout_height="match_parent" />
                       </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
+                      <!-- الزر الذهبي العائم الثابت دائماً في جميع المواقع -->
                       <FrameLayout
                           android:id="@+id/fabGoldenContainer"
                           android:layout_width="62dp"
@@ -1042,7 +1041,7 @@ jobs:
                       </LinearLayout>
                   </ScrollView>
 
-                  <!-- ==================== 3. شاشة 1DM+ Turbo Downloader ==================== -->
+                  <!-- ==================== 3. شاشة 1DM+ Turbo Downloader (بتصميم متناسق غير مقصوص) ==================== -->
                   <LinearLayout
                       android:id="@+id/panelDownloads"
                       android:layout_width="match_parent"
@@ -1106,6 +1105,7 @@ jobs:
                               android:src="@drawable/ic_add" />
                       </LinearLayout>
 
+                      <!-- شريط التحكم السريع بالسرعة والمسارات باستخدام TextView متناسق بدون قص -->
                       <LinearLayout
                           android:layout_width="match_parent"
                           android:layout_height="46dp"
@@ -1550,7 +1550,7 @@ jobs:
           </LinearLayout>
           EOF
 
-      - name: 11. Generate Java Models, Database & Helpers
+      - name: 11. Generate Java Models, Database & Helpers (With YouTube Stream Cleaner & Proxy Probe)
         run: |
           cat << 'EOF' > app/src/main/java/com/novabrowser/app/model/TabItem.java
           package com.novabrowser.app.model;
@@ -1862,6 +1862,7 @@ jobs:
                           lower.endsWith(".iso");
               }
 
+              // إزالة معاملات التقطيع (range, rn, rbuf) من روابط videoplayback للحصول على الملف الكامل بدلاً من 31 بايت
               public static String cleanDirectStreamUrl(String url) {
                   if (url == null) return "";
                   if (url.contains("videoplayback")) {
@@ -2093,7 +2094,7 @@ jobs:
           }
           EOF
 
-      - name: 12. Generate Services
+      - name: 12. Generate Services (DownloadService with HTML Rejection & Proxy Guard, VPN & Floating Player)
         run: |
           cat << 'EOF' > app/src/main/java/com/novabrowser/app/service/NovaVpnService.java
           package com.novabrowser.app.service;
@@ -2455,6 +2456,7 @@ jobs:
                           long contentLength = -1;
                           boolean supportsRanges = (code == HttpURLConnection.HTTP_PARTIAL);
 
+                          // منع حفظ صفحات الويب HTML كملف فيديو بحجم 31 بايت!
                           String lowerName = task.fileName.toLowerCase(Locale.ROOT);
                           boolean expectsMedia = lowerName.endsWith(".mp4") || lowerName.endsWith(".mp3")
                                   || lowerName.endsWith(".m4a") || lowerName.endsWith(".mkv");
@@ -3106,7 +3108,7 @@ jobs:
           }
           EOF
 
-      - name: 14. Generate MainActivity
+      - name: 14. Generate MainActivity (Clean Stream Extraction + Proxy Validation + Fixed UI)
         run: |
           cat << 'EOF' > app/src/main/java/com/novabrowser/app/ui/MainActivity.java
           package com.novabrowser.app.ui;
@@ -3196,11 +3198,13 @@ jobs:
               private static final int REQ_OVERLAY = 102;
               private static final int REQ_VPN_PREPARE = 103;
 
+              // اللوحات الثلاث المدمجة
               private View panelBrowser;
               private ScrollView panelVpn;
               private LinearLayout panelDownloads;
               private TextView tvNavBrowser, tvNavVpn, tvNavDownloads;
 
+              // عناصر المتصفح والزر الذهبي العائم الثابت
               private FrameLayout webViewContainer;
               private EditText etUrl, etFindQuery;
               private ProgressBar progressBar;
@@ -3216,17 +3220,21 @@ jobs:
               private boolean isDesktopMode = false;
               private boolean isAdBlockEnabled = true;
 
+              // مخزن التحميل الذكي
               private final Map<String, MediaItem> smartPageCatalog = new LinkedHashMap<>();
 
+              // روابط البث المباشر الفعلية المُنظفة من معاملات التقطيع
               private volatile String activeWatchedVideoUrl = "";
               private volatile String activeWatchedAudioUrl = "";
               private volatile String currentPageTitle = "";
               private volatile String currentPageThumb = "";
 
+              // عناصر Shield VPN
               private Button btnVpnPower;
               private TextView tvVpnSubtitle, tvVpnTimer, tvVpnRx, tvVpnTx, tvBlockedAdsCount, tvSelectedServer;
               private Switch swKillSwitch, swNetShield;
 
+              // عناصر 1DM Turbo Downloader
               private DownloadDatabaseHelper db;
               private final List<DownloadTask> taskList = new ArrayList<>();
               private DownloadAdapter downloadAdapter;
@@ -3297,6 +3305,7 @@ jobs:
                   if (tabIdx == 2) refreshDownloadsList();
               }
 
+              // ==================== الزر الذهبي العائم الثابت في جميع المواقع ====================
               @SuppressLint("ClickableViewAccessibility")
               private void initGoldenFloatingButton() {
                   fabGoldenContainer = findViewById(R.id.fabGoldenContainer);
@@ -3387,6 +3396,7 @@ jobs:
                           .show();
               }
 
+              // ==================== 1. التحميل الذكي ====================
               private void openSmartDownloadGallery() {
                   if (smartPageCatalog.isEmpty()) {
                       Toast.makeText(this, "جاري مسح الصفحة... انتظر لحظة وأعد الضغط", Toast.LENGTH_SHORT).show();
@@ -3429,6 +3439,7 @@ jobs:
 
                   final SmartMediaAdapter adapter = new SmartMediaAdapter(filteredItems, item -> {
                       galleryDialog.dismiss();
+                      // إذا كان العنصر رابط صفحة يوتيوب ولم يُلتقط تدفقه بعد، نفتحه تلقائياً لالتقاط التدفق
                       if (item.url.contains("youtube.com/watch") || item.url.contains("/shorts/")) {
                           if (item.streamDownloadUrl.equals(item.url)) {
                               Toast.makeText(this, "جاري فتح الفيديو لالتقاط تدفق التحميل المباشر...", Toast.LENGTH_SHORT).show();
@@ -3477,11 +3488,14 @@ jobs:
                   return tv;
               }
 
+              // ==================== 2. التحميل المباشر للفيديو المشاهَد حالياً ====================
               private void openDirectWatchedMediaDownload() {
                   WebView wv = getCurrentWebView();
+                  String pageUrl = (wv != null && wv.getUrl() != null) ? wv.getUrl() : "";
                   String title = !currentPageTitle.isEmpty() ? currentPageTitle
                           : ((wv != null && wv.getTitle() != null) ? wv.getTitle() : "فيديو_مباشر");
 
+                  // التأكد من وجود رابط تدفق حقيقي (وليس blob: أو صفحة HTML)
                   String targetStream = activeWatchedVideoUrl;
                   if (targetStream.isEmpty() || targetStream.startsWith("blob:")) {
                       for (MediaItem mi : smartPageCatalog.values()) {
@@ -3518,6 +3532,7 @@ jobs:
                   showFormatAndQualityPicker(watchedItem);
               }
 
+              // ==================== نافذة اختيار الصيغ والجودات ====================
               private void showFormatAndQualityPicker(final MediaItem item) {
                   LinearLayout container = new LinearLayout(this);
                   container.setOrientation(LinearLayout.VERTICAL);
@@ -3597,6 +3612,7 @@ jobs:
                           .show();
               }
 
+              // ==================== جسر استخراج محتويات الصفحة وحالة الفيديو ====================
               public class NovaStreamBridge {
                   @JavascriptInterface
                   public void onVideoPlaybackState(final boolean isPlaying, final String activeSrc) {
@@ -3781,6 +3797,7 @@ jobs:
                   wv.evaluateJavascript("window._novaRescan=function(){" + js.substring("javascript:".length()) + "};window._novaRescan();", null);
               }
 
+              // ==================== أوضاع السرعة الموحدة ====================
               private void showSpeedModeSelectorDialog() {
                   int currentMode = ProxyHelper.getSpeedMode(this);
                   String usedStr = DownloadAdapter.formatSize(ProxyHelper.getAppSessionDataUsed());
@@ -3897,6 +3914,7 @@ jobs:
                   wv.evaluateJavascript(js, null);
               }
 
+              // ==================== إعداد وحدة المتصفح الذكي ====================
               private void initBrowserViews() {
                   webViewContainer = findViewById(R.id.webViewContainer);
                   etUrl = findViewById(R.id.etUrl);
@@ -4112,6 +4130,7 @@ jobs:
                       activeWatchedVideoUrl = cleanedUrl;
                   }
 
+                  // ربط التدفق الفعلي ببطاقة فيديو يوتيوب الحالية إن وجدت
                   WebView wv = getCurrentWebView();
                   String curPageUrl = (wv != null && wv.getUrl() != null) ? wv.getUrl() : "";
                   String pageKey = AdBlocker.normalizeStreamKey(curPageUrl);
@@ -4314,6 +4333,7 @@ jobs:
                   }
               }
 
+              // ==================== إعداد وحدة Proton-Style VPN Shield ====================
               private void initVpnViews() {
                   btnVpnPower = findViewById(R.id.btnVpnPower);
                   tvVpnSubtitle = findViewById(R.id.tvVpnSubtitle);
@@ -4474,6 +4494,7 @@ jobs:
                   tvBlockedAdsCount.setText(AdBlocker.BLOCKED_COUNTER.get() + " إعلان");
               }
 
+              // ==================== إعداد وحدة 1DM+ Turbo Downloader ====================
               private void initDownloadViews() {
                   tvEmptyDownloads = findViewById(R.id.tvEmptyDownloads);
                   tvDataConsumed = findViewById(R.id.tvDataConsumed);

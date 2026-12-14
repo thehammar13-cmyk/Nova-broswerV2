@@ -1,13 +1,13 @@
-name: Build Nova Pro Super-App APK (Fixed Stream Extractor + UI + Proxy Guard)
+name: Build Nova Pro Super-App APK (Permanent Golden FAB + Smart Feed Scraper + 1DM + VPN)
 on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'رقم الإصدار (مثال: v2.5.0)'
+        description: 'رقم الإصدار (مثال: v2.4.0)'
         required: false
-        default: 'v2.5.0'
+        default: 'v2.4.0'
         type: string
 
 permissions:
@@ -18,7 +18,7 @@ env:
 
 jobs:
   build-nova-pro:
-    name: Generate & Build Nova Pro v2.5.0 APK
+    name: Generate & Build Nova Pro v2.4.0 APK
     runs-on: ubuntu-latest
     steps:
       - name: 1. Checkout Repository
@@ -109,8 +109,8 @@ jobs:
                   applicationId "com.novabrowser.app"
                   minSdk 24
                   targetSdk 34
-                  versionCode 7
-                  versionName "2.5.0"
+                  versionCode 6
+                  versionName "2.4.0"
               }
               signingConfigs {
                   release {
@@ -270,7 +270,7 @@ jobs:
           </network-security-config>
           EOF
 
-      - name: 9. Generate Colors, Themes & Drawables
+      - name: 9. Generate Colors, Themes & Drawable Icons
         run: |
           cat << 'EOF' > app/src/main/res/values/colors.xml
           <?xml version="1.0" encoding="utf-8"?>
@@ -538,7 +538,7 @@ jobs:
           </vector>
           EOF
 
-      - name: 10. Generate Clean Non-Clipped XML Layouts
+      - name: 10. Generate XML Layouts (Always-Visible Golden Button + Smart Media Card)
         run: |
           cat << 'EOF' > app/src/main/res/layout/activity_main.xml
           <?xml version="1.0" encoding="utf-8"?>
@@ -673,19 +673,17 @@ jobs:
                               android:textColorHint="@color/text_secondary"
                               android:textSize="12sp" />
 
-                          <TextView
+                          <Button
                               android:id="@+id/btnFindPrev"
-                              android:layout_width="38dp"
+                              android:layout_width="42dp"
                               android:layout_height="34dp"
-                              android:gravity="center"
                               android:text="▲"
                               android:textColor="@color/text_primary" />
 
-                          <TextView
+                          <Button
                               android:id="@+id/btnFindNext"
-                              android:layout_width="38dp"
+                              android:layout_width="42dp"
                               android:layout_height="34dp"
-                              android:gravity="center"
                               android:text="▼"
                               android:textColor="@color/text_primary" />
 
@@ -710,7 +708,7 @@ jobs:
                               android:layout_height="match_parent" />
                       </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-                      <!-- الزر الذهبي العائم الثابت دائماً في جميع المواقع -->
+                      <!-- ==================== الزر الذهبي العائم الثابت دائماً في جميع المواقع ==================== -->
                       <FrameLayout
                           android:id="@+id/fabGoldenContainer"
                           android:layout_width="62dp"
@@ -952,7 +950,7 @@ jobs:
                               <TextView
                                   android:layout_width="wrap_content"
                                   android:layout_height="wrap_content"
-                                  android:text="نفق تغيير الـ IP والخادم (Proxy / Proton VPN)"
+                                  android:text="بوابة الاتصال والخادم (Secure Core)"
                                   android:textColor="@color/text_secondary"
                                   android:textSize="12sp" />
 
@@ -975,12 +973,10 @@ jobs:
                                   <Button
                                       android:id="@+id/btnSelectServer"
                                       android:layout_width="0dp"
-                                      android:layout_height="42dp"
+                                      android:layout_height="40dp"
                                       android:layout_marginEnd="6dp"
                                       android:layout_weight="1"
                                       android:backgroundTint="@color/accent_purple"
-                                      android:insetTop="0dp"
-                                      android:insetBottom="0dp"
                                       android:text="تغيير الخادم"
                                       android:textColor="@color/text_primary"
                                       android:textSize="12sp" />
@@ -988,15 +984,13 @@ jobs:
                                   <Button
                                       android:id="@+id/btnCustomProxy"
                                       android:layout_width="0dp"
-                                      android:layout_height="42dp"
+                                      android:layout_height="40dp"
                                       android:layout_marginStart="6dp"
                                       android:layout_weight="1"
                                       android:backgroundTint="@color/bg_secondary"
-                                      android:insetTop="0dp"
-                                      android:insetBottom="0dp"
-                                      android:text="خادم Proxy لتغيير IP"
+                                      android:text="إعداد Proxy مخصص"
                                       android:textColor="@color/accent_blue"
-                                      android:textSize="11sp" />
+                                      android:textSize="12sp" />
                               </LinearLayout>
                           </LinearLayout>
 
@@ -1028,20 +1022,17 @@ jobs:
                               <Button
                                   android:id="@+id/btnLaunchExternalProton"
                                   android:layout_width="match_parent"
-                                  android:layout_height="44dp"
+                                  android:layout_height="40dp"
                                   android:layout_marginTop="8dp"
-                                  android:backgroundTint="@color/accent_teal"
-                                  android:insetTop="0dp"
-                                  android:insetBottom="0dp"
-                                  android:text="فتح تطبيق Proton VPN لتغيير IP الجهاز بالكامل"
-                                  android:textColor="@color/bg_primary"
-                                  android:textSize="12sp"
-                                  android:textStyle="bold" />
+                                  android:backgroundTint="@color/bg_secondary"
+                                  android:text="فتح تطبيق Proton VPN الخارجي (إن وجد)"
+                                  android:textColor="@color/accent_teal"
+                                  android:textSize="12sp" />
                           </LinearLayout>
                       </LinearLayout>
                   </ScrollView>
 
-                  <!-- ==================== 3. شاشة 1DM+ Turbo Downloader (بتصميم متناسق غير مقصوص) ==================== -->
+                  <!-- ==================== 3. شاشة 1DM+ Turbo Downloader ==================== -->
                   <LinearLayout
                       android:id="@+id/panelDownloads"
                       android:layout_width="match_parent"
@@ -1052,11 +1043,11 @@ jobs:
 
                       <LinearLayout
                           android:layout_width="match_parent"
-                          android:layout_height="60dp"
+                          android:layout_height="56dp"
                           android:background="@color/bg_secondary"
                           android:gravity="center_vertical"
                           android:orientation="horizontal"
-                          android:paddingHorizontal="10dp">
+                          android:paddingHorizontal="12dp">
 
                           <LinearLayout
                               android:layout_width="0dp"
@@ -1067,108 +1058,89 @@ jobs:
                               <TextView
                                   android:layout_width="wrap_content"
                                   android:layout_height="wrap_content"
-                                  android:ellipsize="end"
-                                  android:singleLine="true"
-                                  android:text="1DM Turbo (32 مسار)"
+                                  android:text="1DM Turbo Engine (32 مسار)"
                                   android:textColor="@color/text_primary"
-                                  android:textSize="15sp"
+                                  android:textSize="14sp"
                                   android:textStyle="bold" />
 
                               <TextView
                                   android:id="@+id/tvDataConsumed"
                                   android:layout_width="wrap_content"
                                   android:layout_height="wrap_content"
-                                  android:singleLine="true"
                                   android:text="استهلاك الجلسة: 0 MB"
                                   android:textColor="@color/accent_teal"
                                   android:textSize="11sp" />
                           </LinearLayout>
 
-                          <TextView
+                          <Button
                               android:id="@+id/btnBatchImport"
                               android:layout_width="wrap_content"
-                              android:layout_height="34dp"
-                              android:layout_marginHorizontal="6dp"
-                              android:background="@drawable/bg_pill_badge"
-                              android:gravity="center"
-                              android:paddingHorizontal="10dp"
+                              android:layout_height="36dp"
+                              android:layout_marginEnd="6dp"
+                              android:backgroundTint="@color/bg_card"
                               android:text="استيراد دفعي"
                               android:textColor="@color/accent_orange"
-                              android:textSize="11sp"
-                              android:textStyle="bold" />
+                              android:textSize="11sp" />
 
                           <ImageButton
                               android:id="@+id/btnAddDownload"
-                              android:layout_width="38dp"
-                              android:layout_height="38dp"
+                              android:layout_width="40dp"
+                              android:layout_height="40dp"
                               android:background="?attr/selectableItemBackgroundBorderless"
                               android:src="@drawable/ic_add" />
                       </LinearLayout>
 
-                      <!-- شريط التحكم السريع بالسرعة والمسارات باستخدام TextView متناسق بدون قص -->
                       <LinearLayout
                           android:layout_width="match_parent"
-                          android:layout_height="46dp"
+                          android:layout_height="wrap_content"
                           android:background="@color/bg_card"
-                          android:gravity="center_vertical"
                           android:orientation="horizontal"
-                          android:paddingHorizontal="6dp">
+                          android:padding="8dp">
 
-                          <TextView
+                          <Button
                               android:id="@+id/btnDlSpeedProfile"
                               android:layout_width="0dp"
-                              android:layout_height="34dp"
-                              android:layout_marginHorizontal="3dp"
-                              android:layout_weight="1.25"
-                              android:background="@drawable/bg_pill_badge"
-                              android:gravity="center"
-                              android:singleLine="true"
-                              android:text="⚖️ عادي"
+                              android:layout_height="38dp"
+                              android:layout_marginEnd="3dp"
+                              android:layout_weight="1.2"
+                              android:backgroundTint="@color/bg_secondary"
+                              android:text="⚖️ الباقة العادية"
                               android:textColor="@color/accent_blue"
-                              android:textSize="11sp"
+                              android:textSize="10sp"
                               android:textStyle="bold" />
 
-                          <TextView
+                          <Button
                               android:id="@+id/btnThreadConfig"
                               android:layout_width="0dp"
-                              android:layout_height="34dp"
+                              android:layout_height="38dp"
                               android:layout_marginHorizontal="3dp"
                               android:layout_weight="0.9"
-                              android:background="@drawable/bg_pill_badge"
-                              android:gravity="center"
-                              android:singleLine="true"
+                              android:backgroundTint="@color/bg_secondary"
                               android:text="8 مسار"
                               android:textColor="@color/text_primary"
-                              android:textSize="11sp"
-                              android:textStyle="bold" />
+                              android:textSize="10sp" />
 
-                          <TextView
+                          <Button
                               android:id="@+id/btnSpeedLimit"
                               android:layout_width="0dp"
-                              android:layout_height="34dp"
+                              android:layout_height="38dp"
                               android:layout_marginHorizontal="3dp"
                               android:layout_weight="1"
-                              android:background="@drawable/bg_pill_badge"
-                              android:gravity="center"
-                              android:singleLine="true"
+                              android:backgroundTint="@color/bg_secondary"
                               android:text="400 KB/s"
                               android:textColor="@color/accent_green"
-                              android:textSize="11sp"
-                              android:textStyle="bold" />
+                              android:textSize="10sp" />
 
-                          <TextView
+                          <Button
                               android:id="@+id/btnAutoStop"
                               android:layout_width="0dp"
-                              android:layout_height="34dp"
-                              android:layout_marginHorizontal="3dp"
-                              android:layout_weight="0.85"
-                              android:background="@drawable/bg_pill_badge"
-                              android:gravity="center"
-                              android:singleLine="true"
+                              android:layout_height="38dp"
+                              android:layout_marginStart="3dp"
+                              android:layout_weight="0.8"
+                              android:backgroundTint="@color/bg_secondary"
                               android:text="مؤقت"
                               android:textColor="@color/accent_purple"
-                              android:textSize="11sp"
-                              android:textStyle="bold" />
+                              android:textSize="10sp" />
                       </LinearLayout>
 
                       <TextView
@@ -1275,6 +1247,7 @@ jobs:
           </RelativeLayout>
           EOF
 
+          # بطاقة عنصر الوسائط في التحميل الذكي (صورة مصغرة + الاسم الدقيق + الحجم والنوع)
           cat << 'EOF' > app/src/main/res/layout/item_smart_media.xml
           <?xml version="1.0" encoding="utf-8"?>
           <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
@@ -1550,7 +1523,7 @@ jobs:
           </LinearLayout>
           EOF
 
-      - name: 11. Generate Java Models, Database & Helpers (With YouTube Stream Cleaner & Proxy Probe)
+      - name: 11. Generate Java Models, Database & Helpers
         run: |
           cat << 'EOF' > app/src/main/java/com/novabrowser/app/model/TabItem.java
           package com.novabrowser.app.model;
@@ -1576,13 +1549,13 @@ jobs:
 
           public class MediaItem {
               public String url;
-              public String streamDownloadUrl;
+              public String streamDownloadUrl; // رابط البث المباشر الفعلي إن وجد
               public String title;
               public String thumbnailUrl;
-              public String mediaType;
+              public String mediaType;         // 🎬 فيديو، 🎵 صوت، 📦 ملف، 🖼️ صورة
               public String extension;
-              public String sizeLabel;
-              public String category;
+              public String sizeLabel;         // الحجم أو المدة والحجم التقديري
+              public String category;          // "video", "file", "image"
               public boolean isVideo;
 
               public MediaItem(String url, String title, String thumbnailUrl, String mediaType,
@@ -1862,26 +1835,6 @@ jobs:
                           lower.endsWith(".iso");
               }
 
-              // إزالة معاملات التقطيع (range, rn, rbuf) من روابط videoplayback للحصول على الملف الكامل بدلاً من 31 بايت
-              public static String cleanDirectStreamUrl(String url) {
-                  if (url == null) return "";
-                  if (url.contains("videoplayback")) {
-                      try {
-                          Uri uri = Uri.parse(url);
-                          Uri.Builder builder = uri.buildUpon().clearQuery();
-                          for (String param : uri.getQueryParameterNames()) {
-                              if (!"range".equals(param) && !"rn".equals(param)
-                                      && !"rbuf".equals(param) && !"ump".equals(param)
-                                      && !"srfvp".equals(param)) {
-                                  builder.appendQueryParameter(param, uri.getQueryParameter(param));
-                              }
-                          }
-                          return builder.build().toString();
-                      } catch (Exception ignored) {}
-                  }
-                  return url;
-              }
-
               public static String normalizeStreamKey(String url) {
                   if (url == null) return "";
                   try {
@@ -1900,8 +1853,7 @@ jobs:
                       if (url.contains("videoplayback")) {
                           Uri u = Uri.parse(url);
                           String id = u.getQueryParameter("id");
-                          String itag = u.getQueryParameter("itag");
-                          return "yt_stream_" + id + "_" + itag;
+                          return "yt_stream_" + id;
                       }
                   } catch (Exception ignored) {}
                   int qIdx = url.indexOf('?');
@@ -1926,8 +1878,6 @@ jobs:
           import androidx.webkit.ProxyConfig;
           import androidx.webkit.ProxyController;
           import androidx.webkit.WebViewFeature;
-          import java.net.InetSocketAddress;
-          import java.net.Socket;
 
           public class ProxyHelper {
               private static final String PREFS = "nova_pro_prefs";
@@ -1980,9 +1930,9 @@ jobs:
               }
 
               public static String getSpeedModeFullLabel(int mode) {
-                  if (mode == SPEED_MODE_HOT) return "🔥 الخط الساخن";
-                  if (mode == SPEED_MODE_ECO) return "🌱 اقتصادي";
-                  return "⚖️ عادي";
+                  if (mode == SPEED_MODE_HOT) return "🔥 الخط الساخن (بث + تحميل)";
+                  if (mode == SPEED_MODE_ECO) return "🌱 السرعة الاقتصادية";
+                  return "⚖️ الباقة العادية";
               }
 
               public static long getAppSessionDataUsed() {
@@ -2019,15 +1969,6 @@ jobs:
                           .putInt("port", port)
                           .apply();
                   syncWebViewProxy(ctx);
-              }
-
-              public static boolean isProxyReachable(String host, int port) {
-                  try (Socket socket = new Socket()) {
-                      socket.connect(new InetSocketAddress(host, port), 1500);
-                      return true;
-                  } catch (Exception e) {
-                      return false;
-                  }
               }
 
               public static void syncWebViewProxy(Context ctx) {
@@ -2094,7 +2035,7 @@ jobs:
           }
           EOF
 
-      - name: 12. Generate Services (DownloadService with HTML Rejection & Proxy Guard, VPN & Floating Player)
+      - name: 12. Generate Services (DownloadService, NovaVpnService & FloatingVideoService)
         run: |
           cat << 'EOF' > app/src/main/java/com/novabrowser/app/service/NovaVpnService.java
           package com.novabrowser.app.service;
@@ -2168,7 +2109,7 @@ jobs:
                   try {
                       String server = ProxyHelper.getSelectedServer(this);
                       Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
-                              .setContentTitle("Nova Shield DNS متصل")
+                              .setContentTitle("Nova Shield VPN متصل")
                               .setContentText(server)
                               .setSmallIcon(android.R.drawable.ic_lock_lock)
                               .setOngoing(true)
@@ -2181,7 +2122,7 @@ jobs:
                       }
 
                       Builder builder = new Builder()
-                              .setSession("Nova Shield DNS")
+                              .setSession("Nova Shield VPN")
                               .addAddress("10.8.0.2", 32)
                               .addDnsServer("1.1.1.1")
                               .addDnsServer("9.9.9.9")
@@ -2262,7 +2203,6 @@ jobs:
           import androidx.core.app.NotificationCompat;
           import com.novabrowser.app.db.DownloadDatabaseHelper;
           import com.novabrowser.app.model.DownloadTask;
-          import com.novabrowser.app.utils.AdBlocker;
           import com.novabrowser.app.utils.ProxyHelper;
           import java.io.File;
           import java.io.InputStream;
@@ -2273,7 +2213,6 @@ jobs:
           import java.net.URL;
           import java.util.ArrayList;
           import java.util.List;
-          import java.util.Locale;
           import java.util.Map;
           import java.util.concurrent.ConcurrentHashMap;
           import java.util.concurrent.CountDownLatch;
@@ -2339,7 +2278,7 @@ jobs:
                           String referer = intent.getStringExtra(EXTRA_REFERER);
                           int threads = intent.getIntExtra(EXTRA_THREADS, ProxyHelper.getDefaultThreads(this));
                           if (url != null && !url.isEmpty()) {
-                              enqueueNewDownload(AdBlocker.cleanDirectStreamUrl(url), fileName, cookie, referer, threads);
+                              enqueueNewDownload(url, fileName, cookie, referer, threads);
                           }
                       } else if (ACTION_PAUSE.equals(action)) {
                           pauseTask(intent.getLongExtra(EXTRA_TASK_ID, -1));
@@ -2410,12 +2349,8 @@ jobs:
                   URL url = new URL(task.url);
                   HttpURLConnection conn;
                   if (ProxyHelper.isCustomProxyEnabled(this)) {
-                      String host = ProxyHelper.getProxyHost(this);
-                      int port = ProxyHelper.getProxyPort(this);
-                      if (!ProxyHelper.isProxyReachable(host, port)) {
-                          throw new IllegalStateException("البروكسي (" + host + ":" + port + ") غير شغال! أوقفه من تبويب درع VPN أو شغّل تطبيق البروكسي أولاً");
-                      }
-                      Proxy proxy = new Proxy(Proxy.Type.HTTP, new InetSocketAddress(host, port));
+                      Proxy proxy = new Proxy(Proxy.Type.HTTP,
+                              new InetSocketAddress(ProxyHelper.getProxyHost(this), ProxyHelper.getProxyPort(this)));
                       conn = (HttpURLConnection) url.openConnection(proxy);
                   } else {
                       conn = (HttpURLConnection) url.openConnection();
@@ -2452,18 +2387,8 @@ jobs:
                           HttpURLConnection probe = openConnection(task);
                           probe.setRequestProperty("Range", "bytes=0-0");
                           int code = probe.getResponseCode();
-                          String contentType = probe.getContentType();
                           long contentLength = -1;
                           boolean supportsRanges = (code == HttpURLConnection.HTTP_PARTIAL);
-
-                          // منع حفظ صفحات الويب HTML كملف فيديو بحجم 31 بايت!
-                          String lowerName = task.fileName.toLowerCase(Locale.ROOT);
-                          boolean expectsMedia = lowerName.endsWith(".mp4") || lowerName.endsWith(".mp3")
-                                  || lowerName.endsWith(".m4a") || lowerName.endsWith(".mkv");
-                          if (expectsMedia && contentType != null && contentType.toLowerCase(Locale.ROOT).contains("text/html")) {
-                              probe.disconnect();
-                              throw new IllegalStateException("الرابط يشير لصفحة ويب وليس ملف فيديو مباشر — شغّل الفيديو في المتصفح ثانية لالتقاط التدفق الفعلي");
-                          }
 
                           String contentRange = probe.getHeaderField("Content-Range");
                           if (contentRange != null && contentRange.contains("/")) {
@@ -2613,9 +2538,6 @@ jobs:
                           } else if (!errors.isEmpty()) {
                               task.status = DownloadTask.STATUS_FAILED;
                               task.errorMessage = errors.get(0).getMessage();
-                          } else if (expectsMedia && task.downloadedBytes < 2048) {
-                              task.status = DownloadTask.STATUS_FAILED;
-                              task.errorMessage = "الملف المستلم صغير جداً (" + task.downloadedBytes + " B) — شغّل الفيديو في المتصفح ثم أعد المحاولة";
                           } else {
                               if (task.totalBytes <= 0) task.totalBytes = task.downloadedBytes;
                               task.status = DownloadTask.STATUS_COMPLETED;
@@ -2784,7 +2706,7 @@ jobs:
           }
           EOF
 
-      - name: 13. Generate RecyclerView Adapters
+      - name: 13. Generate RecyclerView Adapters (SmartMediaAdapter with Fast Size & Thumbnail Resolver)
         run: |
           cat << 'EOF' > app/src/main/java/com/novabrowser/app/adapter/SmartMediaAdapter.java
           package com.novabrowser.app.adapter;
@@ -2841,15 +2763,16 @@ jobs:
                   h.tvSmartTitle.setText(item.title);
                   h.tvMediaTypeTag.setText(item.mediaType);
 
-                  String cachedSize = SIZE_CACHE.get(item.streamDownloadUrl);
+                  String cachedSize = SIZE_CACHE.get(item.url);
                   if (cachedSize != null) {
                       item.sizeLabel = cachedSize;
                   }
                   h.tvSmartMeta.setText(item.sizeLabel);
-                  h.tvSmartMeta.setTag(item.streamDownloadUrl);
+                  h.tvSmartMeta.setTag(item.url);
 
+                  // جلب الحجم الفعلي بسرعة عبر HEAD للروابط المباشرة
                   if (cachedSize == null && item.sizeLabel.contains("جاري")) {
-                      final String targetUrl = item.streamDownloadUrl;
+                      final String targetUrl = item.url;
                       IO_POOL.execute(() -> {
                           try {
                               HttpURLConnection conn = (HttpURLConnection) new URL(targetUrl).openConnection();
@@ -2880,6 +2803,7 @@ jobs:
                       });
                   }
 
+                  // تحميل الصورة المصغرة بسرعة
                   h.ivMediaThumb.setImageResource(R.drawable.ic_golden_download);
                   if (item.thumbnailUrl != null && !item.thumbnailUrl.isEmpty()) {
                       Bitmap cachedBmp = THUMB_CACHE.get(item.thumbnailUrl);
@@ -3108,7 +3032,7 @@ jobs:
           }
           EOF
 
-      - name: 14. Generate MainActivity (Clean Stream Extraction + Proxy Validation + Fixed UI)
+      - name: 14. Generate MainActivity (Always-Visible Golden Button + Smart Feed Scraper vs Direct Watched Media)
         run: |
           cat << 'EOF' > app/src/main/java/com/novabrowser/app/ui/MainActivity.java
           package com.novabrowser.app.ui;
@@ -3220,10 +3144,10 @@ jobs:
               private boolean isDesktopMode = false;
               private boolean isAdBlockEnabled = true;
 
-              // مخزن التحميل الذكي
+              // 1. مخزن التحميل الذكي (يلتقط جميع فيديوهات وملفات وصور الصفحة حتى غير المشغّلة)
               private final Map<String, MediaItem> smartPageCatalog = new LinkedHashMap<>();
 
-              // روابط البث المباشر الفعلية المُنظفة من معاملات التقطيع
+              // 2. بيانات التحميل المباشر (يلتقط الفيديو أو الملف الذي يشاهده المستخدم حالياً فقط)
               private volatile String activeWatchedVideoUrl = "";
               private volatile String activeWatchedAudioUrl = "";
               private volatile String currentPageTitle = "";
@@ -3239,7 +3163,7 @@ jobs:
               private final List<DownloadTask> taskList = new ArrayList<>();
               private DownloadAdapter downloadAdapter;
               private TextView tvEmptyDownloads, tvDataConsumed;
-              private TextView btnDlSpeedProfile, btnThreadConfig, btnSpeedLimit, btnAutoStop;
+              private Button btnDlSpeedProfile, btnThreadConfig, btnSpeedLimit, btnAutoStop;
               private final Handler mainHandler = new Handler(Looper.getMainLooper());
               private Runnable autoStopRunnable;
 
@@ -3312,6 +3236,7 @@ jobs:
                   ivGoldenArrow = findViewById(R.id.ivGoldenArrow);
                   tvGoldenBadge = findViewById(R.id.tvGoldenBadge);
 
+                  // ثابت وظاهر دائماً في كل المواقع بما فيها الصفحة الرئيسية
                   fabGoldenContainer.setVisibility(View.VISIBLE);
                   tvGoldenBadge.setText("0");
 
@@ -3353,6 +3278,7 @@ jobs:
                   });
               }
 
+              // إشعار الاهتزاز للسهم الذهبي عند رصد أي فيديو أو ملف أو صورة في الصفحة
               private void triggerGoldenButtonShake() {
                   fabGoldenContainer.setVisibility(View.VISIBLE);
                   tvGoldenBadge.setText(String.valueOf(smartPageCatalog.size()));
@@ -3372,6 +3298,7 @@ jobs:
                   set.start();
               }
 
+              // عند النقر على الزر الذهبي -> يعرض الخيارين بوضوح: (1) التحميل الذكي  (2) التحميل المباشر
               private void onGoldenFloatingButtonClicked() {
                   WebView wv = getCurrentWebView();
                   if (wv != null) {
@@ -3379,12 +3306,12 @@ jobs:
                   }
 
                   String[] options = {
-                          "✨ التحميل الذكي (جميع فيديوهات وملفات وصور الصفحة — " + smartPageCatalog.size() + " عنصر)",
-                          "⬇️ التحميل المباشر (الفيديو أو الملف الذي أشاهده الآن فقط)"
+                          "✨ التحميل الذكي (التقاط جميع فيديوهات وملفات وصور الصفحة حتى غير المشغّلة — " + smartPageCatalog.size() + " عنصر)",
+                          "⬇️ التحميل المباشر (تحميل الفيديو أو الملف الذي أشاهده وأتابعه الآن فقط)"
                   };
 
                   new AlertDialog.Builder(this)
-                          .setTitle("⚡ خيارات التحميل الذهبية")
+                          .setTitle("⚡ اختر نوع التحميل")
                           .setItems(options, (dialog, which) -> {
                               if (which == 0) {
                                   openSmartDownloadGallery();
@@ -3396,10 +3323,10 @@ jobs:
                           .show();
               }
 
-              // ==================== 1. التحميل الذكي ====================
+              // ==================== 1. التحميل الذكي: يلتقط كل الفيديوهات والملفات في الصفحة ====================
               private void openSmartDownloadGallery() {
                   if (smartPageCatalog.isEmpty()) {
-                      Toast.makeText(this, "جاري مسح الصفحة... انتظر لحظة وأعد الضغط", Toast.LENGTH_SHORT).show();
+                      Toast.makeText(this, "جاري فحص الصفحة والتقاط العناصر... انتظر لحظة وأعد الضغط", Toast.LENGTH_SHORT).show();
                       WebView wv = getCurrentWebView();
                       if (wv != null) injectSmartPageScannerJs(wv);
                       return;
@@ -3412,14 +3339,15 @@ jobs:
                   root.setOrientation(LinearLayout.VERTICAL);
                   root.setPadding(20, 16, 20, 12);
 
+                  // شريط أزرار التصفية السريعة (الكل / فيديو / ملفات / صور)
                   LinearLayout filterRow = new LinearLayout(this);
                   filterRow.setOrientation(LinearLayout.HORIZONTAL);
                   filterRow.setPadding(0, 0, 0, 12);
 
-                  TextView btnAll = createFilterChip("الكل (" + allItems.size() + ")");
-                  TextView btnVid = createFilterChip("🎬 فيديو");
-                  TextView btnFiles = createFilterChip("📦 ملفات");
-                  TextView btnImgs = createFilterChip("🖼️ صور");
+                  Button btnAll = createFilterChip("الكل (" + allItems.size() + ")");
+                  Button btnVid = createFilterChip("🎬 فيديو");
+                  Button btnFiles = createFilterChip("📦 ملفات");
+                  Button btnImgs = createFilterChip("🖼️ صور");
 
                   filterRow.addView(btnAll);
                   filterRow.addView(btnVid);
@@ -3432,21 +3360,13 @@ jobs:
                   root.addView(rv);
 
                   AlertDialog galleryDialog = new AlertDialog.Builder(this)
-                          .setTitle("✨ التحميل الذكي — محتويات الصفحة")
+                          .setTitle("✨ التحميل الذكي — جميع عناصر الصفحة")
                           .setView(root)
                           .setNegativeButton("إغلاق", null)
                           .create();
 
                   final SmartMediaAdapter adapter = new SmartMediaAdapter(filteredItems, item -> {
                       galleryDialog.dismiss();
-                      // إذا كان العنصر رابط صفحة يوتيوب ولم يُلتقط تدفقه بعد، نفتحه تلقائياً لالتقاط التدفق
-                      if (item.url.contains("youtube.com/watch") || item.url.contains("/shorts/")) {
-                          if (item.streamDownloadUrl.equals(item.url)) {
-                              Toast.makeText(this, "جاري فتح الفيديو لالتقاط تدفق التحميل المباشر...", Toast.LENGTH_SHORT).show();
-                              loadUrlOrSearch(item.url);
-                              return;
-                          }
-                      }
                       showFormatAndQualityPicker(item);
                   });
                   rv.setAdapter(adapter);
@@ -3475,71 +3395,65 @@ jobs:
                   galleryDialog.show();
               }
 
-              private TextView createFilterChip(String label) {
-                  TextView tv = new TextView(this);
-                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, 76, 1f);
+              private Button createFilterChip(String label) {
+                  Button b = new Button(this);
+                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, 86, 1f);
                   lp.setMargins(4, 0, 4, 0);
-                  tv.setLayoutParams(lp);
-                  tv.setGravity(android.view.Gravity.CENTER);
-                  tv.setText(label);
-                  tv.setTextSize(11f);
-                  tv.setTextColor(Color.parseColor("#F8FAFC"));
-                  tv.setBackgroundResource(R.drawable.bg_pill_badge);
-                  return tv;
+                  b.setLayoutParams(lp);
+                  b.setText(label);
+                  b.setTextSize(10f);
+                  b.setTextColor(Color.parseColor("#F8FAFC"));
+                  b.setBackgroundColor(Color.parseColor("#1E293B"));
+                  return b;
               }
 
-              // ==================== 2. التحميل المباشر للفيديو المشاهَد حالياً ====================
+              // ==================== 2. التحميل المباشر: يلتقط الفيديو الذي أشاهده حالياً فقط ====================
               private void openDirectWatchedMediaDownload() {
                   WebView wv = getCurrentWebView();
                   String pageUrl = (wv != null && wv.getUrl() != null) ? wv.getUrl() : "";
                   String title = !currentPageTitle.isEmpty() ? currentPageTitle
                           : ((wv != null && wv.getTitle() != null) ? wv.getTitle() : "فيديو_مباشر");
 
-                  // التأكد من وجود رابط تدفق حقيقي (وليس blob: أو صفحة HTML)
-                  String targetStream = activeWatchedVideoUrl;
-                  if (targetStream.isEmpty() || targetStream.startsWith("blob:")) {
-                      for (MediaItem mi : smartPageCatalog.values()) {
-                          if (mi.isVideo && mi.streamDownloadUrl != null
-                                  && mi.streamDownloadUrl.startsWith("http")
-                                  && !mi.streamDownloadUrl.contains("youtube.com/watch")
-                                  && !mi.streamDownloadUrl.contains("/shorts/")) {
-                              targetStream = mi.streamDownloadUrl;
-                              break;
-                          }
-                      }
-                  }
+                  // الأولوية للتدفق الفعلي للفيديو الذي يشاهده المستخدم الآن
+                  String targetStream = !activeWatchedVideoUrl.isEmpty() ? activeWatchedVideoUrl : "";
 
-                  if (targetStream.isEmpty() || targetStream.startsWith("blob:")) {
-                      new AlertDialog.Builder(this)
-                              .setTitle("⬇️ التحميل المباشر")
-                              .setMessage("لم يتم التقاط تدفق الفيديو بعد.\n\n• شغّل الفيديو في الصفحة لمدة ثانيتين ليقوم المتصفح بالتقاط رابط البث المباشر.\n• أو استخدم «التحميل الذكي» لاستعراض فيديوهات الصفحة.")
-                              .setPositiveButton("فتح التحميل الذكي", (d, w) -> openSmartDownloadGallery())
-                              .setNegativeButton("حسناً", null)
-                              .show();
-                      return;
+                  if (targetStream.isEmpty()) {
+                      // التحقق مما إذا كان المستخدم داخل صفحة مشاهدة فيديو أم لا يزال في القائمة الرئيسية
+                      boolean isWatchPage = pageUrl.contains("/watch") || pageUrl.contains("/shorts/")
+                              || pageUrl.contains("/video") || pageUrl.contains(".mp4") || pageUrl.contains(".m3u8");
+                      if (!isWatchPage) {
+                          new AlertDialog.Builder(this)
+                                  .setTitle("⬇️ التحميل المباشر")
+                                  .setMessage("أنت الآن في صفحة التصفح الرئيسية ولم تقم بتشغيل فيديو محدد بعد.\n\n• لالتقاط كل الفيديوهات الظاهرة في الصفحة استخدم «التحميل الذكي».\n• أو افتح الفيديو الذي تريد مشاهدته ثم اضغط «التحميل المباشر».")
+                                  .setPositiveButton("فتح التحميل الذكي الآن", (d, w) -> openSmartDownloadGallery())
+                                  .setNegativeButton("حسناً", null)
+                                  .show();
+                          return;
+                      }
+                      targetStream = pageUrl;
                   }
 
                   MediaItem watchedItem = new MediaItem(
-                          AdBlocker.cleanDirectStreamUrl(targetStream),
+                          targetStream,
                           title,
                           currentPageThumb,
                           "🎬 الفيديو المشاهَد حالياً",
                           "mp4",
-                          "جاري الحساب...",
+                          "متعدد الجودات (1080p / 720p / MP3)",
                           "video",
                           true
                   );
                   showFormatAndQualityPicker(watchedItem);
               }
 
-              // ==================== نافذة اختيار الصيغ والجودات ====================
+              // ==================== نافذة اختيار الصيغ والجودات (Snaptube Format Picker) ====================
               private void showFormatAndQualityPicker(final MediaItem item) {
                   LinearLayout container = new LinearLayout(this);
                   container.setOrientation(LinearLayout.VERTICAL);
                   container.setPadding(42, 24, 42, 16);
 
                   TextView tvLabel = new TextView(this);
-                  tvLabel.setText("اسم الملف المخصص:");
+                  tvLabel.setText("اسم الملف (كما ورد في الفيديو — قابل للتعديل):");
                   tvLabel.setTextColor(Color.parseColor("#94A3B8"));
                   tvLabel.setTextSize(12f);
                   container.addView(tvLabel);
@@ -3555,19 +3469,19 @@ jobs:
 
                   if (item.isVideo) {
                       formatLabels = new String[]{
-                              "🎬 فيديو 1080p Full HD (MP4)",
-                              "🎬 فيديو 720p HD (MP4) — موصى به",
-                              "🎬 فيديو 480p SD (MP4)",
-                              "🎬 فيديو 360p (MP4) — حجم صغير",
-                              "🎵 صوت فقط MP3 (128kbps)",
-                              "🎵 صوت نقي M4A (256kbps)",
+                              "🎬 فيديو 1080p Full HD (MP4) — جودة فائقة",
+                              "🎬 فيديو 720p HD (MP4) — جودة عالية (موصى به)",
+                              "🎬 فيديو 480p SD (MP4) — جودة متوسطة",
+                              "🎬 فيديو 360p (MP4) — حجم اقتصادي صغير",
+                              "🎵 صوت فقط MP3 (128kbps) — استخراج الصوت",
+                              "🎵 صوت نقي M4A (256kbps) — جودة عالية",
                               "🚀 إرسال الرابط إلى تطبيق 1DM+ الخارجي"
                       };
                       formatExtensions = new String[]{".mp4", ".mp4", ".mp4", ".mp4", ".mp3", ".m4a", ""};
                       qualityTags = new String[]{"_1080p", "_720p", "_480p", "_360p", "_audio", "_hq", ""};
                   } else {
                       formatLabels = new String[]{
-                              "⚡ تحميل سريع بصيغة (" + item.extension.toUpperCase() + ")",
+                              "⚡ تحميل سريع بصيغة (" + item.extension.toUpperCase() + ") عبر محرك 1DM",
                               "🚀 إرسال إلى تطبيق 1DM+ الخارجي"
                       };
                       formatExtensions = new String[]{"." + item.extension, ""};
@@ -3588,10 +3502,10 @@ jobs:
                               String downloadUrl = (item.streamDownloadUrl != null && !item.streamDownloadUrl.isEmpty())
                                       ? item.streamDownloadUrl : item.url;
 
+                              // إذا اختار المستخدم صوت فقط وكان هناك تدفق صوتي ملتقط نستخدمه مباشرة
                               if (item.isVideo && (which == 4 || which == 5) && !activeWatchedAudioUrl.isEmpty()) {
                                   downloadUrl = activeWatchedAudioUrl;
                               }
-                              downloadUrl = AdBlocker.cleanDirectStreamUrl(downloadUrl);
 
                               if (which == formatLabels.length - 1) {
                                   forwardToExternal1DM(downloadUrl);
@@ -3618,7 +3532,7 @@ jobs:
                   public void onVideoPlaybackState(final boolean isPlaying, final String activeSrc) {
                       ProxyHelper.setLiveStreamActive(isPlaying);
                       if (activeSrc != null && activeSrc.startsWith("http")) {
-                          activeWatchedVideoUrl = AdBlocker.cleanDirectStreamUrl(activeSrc);
+                          activeWatchedVideoUrl = activeSrc;
                       }
                       runOnUiThread(() -> updateSpeedModeUI());
                   }
@@ -3639,7 +3553,7 @@ jobs:
 
                       String watchedSrc = root.optString("watchedSrc", "");
                       if (!watchedSrc.isEmpty() && watchedSrc.startsWith("http")) {
-                          activeWatchedVideoUrl = AdBlocker.cleanDirectStreamUrl(watchedSrc);
+                          activeWatchedVideoUrl = watchedSrc;
                       }
 
                       JSONArray arr = root.optJSONArray("items");
@@ -3685,6 +3599,7 @@ jobs:
                   } catch (Exception ignored) {}
               }
 
+              // محرك المسح الذكي الشامل للصفحة: يلتقط كل الفيديوهات في يوتيوب (حتى غير المشغّلة) + الملفات + الصور
               private void injectSmartPageScannerJs(WebView wv) {
                   String js = "javascript:(function(){" +
                           "try{" +
@@ -3715,6 +3630,7 @@ jobs:
                           "  if(m3) return m3[1];" +
                           "  return '';" +
                           "}" +
+                          // 1. التقاط جميع بطاقات الفيديوهات في اليوتيوب والمواقع (حتى قبل تشغيلها)
                           "var ytAnchors=document.querySelectorAll('a[href*=\"/watch?v=\"],a[href*=\"/shorts/\"],a[href*=\"youtu.be/\"]');" +
                           "for(var i=0;i<ytAnchors.length;i++){" +
                           "  var a=ytAnchors[i];" +
@@ -3732,6 +3648,7 @@ jobs:
                           "  var thumb='https://i.ytimg.com/vi/'+vid+'/hqdefault.jpg';" +
                           "  list.push({url:href,title:vTitle,thumb:thumb,type:'🎬 فيديو يوتيوب',ext:'mp4',sizeLabel:estSizeFromDur(dur),category:'video',isVideo:true});" +
                           "}" +
+                          // 2. التقاط مشغلات الفيديو النشطة (<video>)
                           "var watchedSrc='';" +
                           "var vids=document.querySelectorAll('video');" +
                           "for(var vIdx=0;vIdx<vids.length;vIdx++){" +
@@ -3750,6 +3667,7 @@ jobs:
                           "    v.addEventListener('pause',function(){if(window.NovaBridge)NovaBridge.onVideoPlaybackState(false,'');});" +
                           "  }" +
                           "}" +
+                          // 3. التقاط روابط الملفات والصوتيات المباشرة
                           "var links=document.querySelectorAll('a[href]');" +
                           "for(var j=0;j<links.length;j++){" +
                           "  var lHref=links[j].href||'';" +
@@ -3768,6 +3686,7 @@ jobs:
                           "    list.push({url:lHref,title:lTxt,thumb:'',type:'📦 ملف '+ext.toUpperCase(),ext:ext,sizeLabel:'جاري الحساب...',category:'file',isVideo:false});" +
                           "  }" +
                           "}" +
+                          // 4. التقاط الصور الواضحة في الصفحة
                           "var imgs=document.querySelectorAll('img[src]');" +
                           "var imgCount=0;" +
                           "for(var k=0;k<imgs.length && imgCount<15;k++){" +
@@ -3784,6 +3703,7 @@ jobs:
                           "if(window.NovaBridge){" +
                           "  NovaBridge.onPageCatalogScanned(JSON.stringify({pageTitle:pTitle,pageThumb:pThumb,watchedSrc:watchedSrc,items:list}));" +
                           "}" +
+                          // مراقبة التمرير المستمر في اليوتيوب لالتقاط الفيديوهات الجديدة فوراً
                           "if(!window._novaScrollObserver){" +
                           "  window._novaScrollObserver=true;" +
                           "  var scrollTimer=null;" +
@@ -3797,7 +3717,7 @@ jobs:
                   wv.evaluateJavascript("window._novaRescan=function(){" + js.substring("javascript:".length()) + "};window._novaRescan();", null);
               }
 
-              // ==================== أوضاع السرعة الموحدة ====================
+              // ==================== أوضاع السرعة الموحدة (تصفح + بث حي + تحميل) ====================
               private void showSpeedModeSelectorDialog() {
                   int currentMode = ProxyHelper.getSpeedMode(this);
                   String usedStr = DownloadAdapter.formatSize(ProxyHelper.getAppSessionDataUsed());
@@ -4059,6 +3979,7 @@ jobs:
                           if (getCurrentWebView() == view) {
                               etUrl.setText(pageUrl);
                               progressBar.setVisibility(View.VISIBLE);
+                              // الزر الذهبي يبقى ثابتاً وظاهراً دائماً في كل الصفحات
                               fabGoldenContainer.setVisibility(View.VISIBLE);
                               tvGoldenBadge.setText("0");
                               updateSpeedModeUI();
@@ -4078,6 +3999,7 @@ jobs:
                               injectEcoDataSaverJs(view);
                           }
 
+                          // مسح فوري + متدرج للصفحة لالتقاط كل الفيديوهات والملفات والصور بمجرد ظهورها
                           injectSmartPageScannerJs(view);
                           mainHandler.postDelayed(() -> injectSmartPageScannerJs(view), 1000);
                           mainHandler.postDelayed(() -> injectSmartPageScannerJs(view), 2500);
@@ -4121,39 +4043,27 @@ jobs:
               }
 
               private void onNetworkStreamIntercepted(String mediaUrl) {
-                  String cleanedUrl = AdBlocker.cleanDirectStreamUrl(mediaUrl);
-                  String lower = cleanedUrl.toLowerCase(Locale.ROOT);
+                  String lower = mediaUrl.toLowerCase(Locale.ROOT);
                   boolean isAudio = lower.contains(".mp3") || lower.contains(".m4a") || lower.contains("itag=140") || lower.contains("mime=audio");
                   if (isAudio) {
-                      activeWatchedAudioUrl = cleanedUrl;
+                      activeWatchedAudioUrl = mediaUrl;
                   } else {
-                      activeWatchedVideoUrl = cleanedUrl;
+                      activeWatchedVideoUrl = mediaUrl;
                   }
 
-                  // ربط التدفق الفعلي ببطاقة فيديو يوتيوب الحالية إن وجدت
-                  WebView wv = getCurrentWebView();
-                  String curPageUrl = (wv != null && wv.getUrl() != null) ? wv.getUrl() : "";
-                  String pageKey = AdBlocker.normalizeStreamKey(curPageUrl);
-                  if (!isAudio && smartPageCatalog.containsKey(pageKey)) {
-                      MediaItem pageCard = smartPageCatalog.get(pageKey);
-                      if (pageCard != null) {
-                          pageCard.streamDownloadUrl = cleanedUrl;
-                      }
-                  }
-
-                  String key = AdBlocker.normalizeStreamKey(cleanedUrl);
+                  String key = AdBlocker.normalizeStreamKey(mediaUrl);
                   if (!smartPageCatalog.containsKey(key)) {
-                      String title = !currentPageTitle.isEmpty() ? currentPageTitle : URLUtil.guessFileName(cleanedUrl, null, null);
+                      String title = !currentPageTitle.isEmpty() ? currentPageTitle : URLUtil.guessFileName(mediaUrl, null, null);
                       String type = isAudio ? "🎵 مسار صوتي" : "🎬 بث/فيديو";
                       String ext = isAudio ? "m4a" : "mp4";
                       String cat = isAudio ? "file" : "video";
-                      MediaItem item = new MediaItem(cleanedUrl, title, currentPageThumb, type, ext, "جاري الحساب...", cat, !isAudio);
+                      MediaItem item = new MediaItem(mediaUrl, title, currentPageThumb, type, ext, "جاري الحساب...", cat, !isAudio);
                       smartPageCatalog.put(key, item);
                       triggerGoldenButtonShake();
                   } else {
                       MediaItem existing = smartPageCatalog.get(key);
                       if (existing != null && !isAudio) {
-                          existing.streamDownloadUrl = cleanedUrl;
+                          existing.streamDownloadUrl = mediaUrl;
                       }
                   }
               }
@@ -4393,7 +4303,7 @@ jobs:
                       if (launch != null) {
                           startActivity(launch);
                       } else {
-                          Toast.makeText(this, "تطبيق Proton VPN الخارجي غير مثبت على الجهاز", Toast.LENGTH_SHORT).show();
+                          Toast.makeText(this, "تطبيق Proton VPN الخارجي غير مثبت — النفق المدمج يعمل بكفاءة", Toast.LENGTH_SHORT).show();
                       }
                   });
               }
@@ -4417,27 +4327,20 @@ jobs:
                   LinearLayout layout = new LinearLayout(this);
                   layout.setOrientation(LinearLayout.VERTICAL);
                   layout.setPadding(48, 32, 48, 16);
-
-                  TextView tvNote = new TextView(this);
-                  tvNote.setText("ملاحظة: لتغيير عنوان الـ IP، أدخل عنوان خادم HTTP Proxy فعلي أو شغّل تطبيق VPN/Proxy محلي أولاً:");
-                  tvNote.setTextColor(Color.parseColor("#94A3B8"));
-                  tvNote.setTextSize(12f);
-                  layout.addView(tvNote);
-
                   final EditText etHost = new EditText(this);
                   etHost.setHint("عنوان الخادم / البروكسي (مثال: 127.0.0.1)");
                   etHost.setText(ProxyHelper.getProxyHost(this));
                   layout.addView(etHost);
 
                   final EditText etPort = new EditText(this);
-                  etPort.setHint("المنفذ (مثال: 8080 أو 10809)");
+                  etPort.setHint("المنفذ (مثال: 8080 أو 1080)");
                   etPort.setInputType(InputType.TYPE_CLASS_NUMBER);
                   etPort.setText(String.valueOf(ProxyHelper.getProxyPort(this)));
                   layout.addView(etPort);
 
                   boolean enabled = ProxyHelper.isCustomProxyEnabled(this);
                   new AlertDialog.Builder(this)
-                          .setTitle("نفق HTTP Proxy لتغيير IP التصفح والتحميل")
+                          .setTitle("نفق HTTP / SOCKS5 المخصص")
                           .setView(layout)
                           .setPositiveButton(enabled ? "إيقاف البروكسي المخصص" : "تفعيل وتطبيق", (d, w) -> {
                               String host = etHost.getText().toString().trim();
@@ -4454,22 +4357,14 @@ jobs:
               }
 
               private void updateVpnDashboardUI() {
-                  boolean proxyOn = ProxyHelper.isCustomProxyEnabled(this);
-                  boolean dnsOn = NovaVpnService.isRunning;
-                  if (proxyOn) {
-                      btnVpnPower.setText("نفق Proxy نشط\nDISCONNECT");
+                  boolean connected = NovaVpnService.isRunning || ProxyHelper.isCustomProxyEnabled(this);
+                  if (connected) {
+                      btnVpnPower.setText("متصل ومؤمّن\nDISCONNECT");
                       btnVpnPower.setTextColor(Color.parseColor("#22C55E"));
-                      tvVpnSubtitle.setText("متصل عبر خادم البروكسي (" + ProxyHelper.getProxyHost(this) + ":" + ProxyHelper.getProxyPort(this) + ")");
+                      tvVpnSubtitle.setText("محمي • DNS مشفر (1.1.1.1) + NetShield نشط");
                       tvVpnSubtitle.setTextColor(Color.parseColor("#22C55E"));
-                      btnVpnBadge.setText("IP:ON");
+                      btnVpnBadge.setText("VPN:ON");
                       btnVpnBadge.setTextColor(Color.parseColor("#22C55E"));
-                  } else if (dnsOn) {
-                      btnVpnPower.setText("درع DNS نشط\nDISCONNECT");
-                      btnVpnPower.setTextColor(Color.parseColor("#38BDF8"));
-                      tvVpnSubtitle.setText("تشفير DNS (1.1.1.1) + NetShield نشط • لتغيير IP اضغط Proton VPN بالأسفل");
-                      tvVpnSubtitle.setTextColor(Color.parseColor("#38BDF8"));
-                      btnVpnBadge.setText("DNS:ON");
-                      btnVpnBadge.setTextColor(Color.parseColor("#38BDF8"));
                   } else {
                       btnVpnPower.setText("اتصال سريع\nCONNECT");
                       btnVpnPower.setTextColor(Color.parseColor("#F8FAFC"));
@@ -4807,7 +4702,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.release_tag || format('nova-pro-{0}', github.run_number) }}
-          name: Nova Pro Super-App v2.5.0
+          name: Nova Pro Super-App v2.4.0
           files: output_apks/*.apk
           draft: false
           prerelease: false
